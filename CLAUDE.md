@@ -1,0 +1,47 @@
+# 스킬 작성 룰
+
+이 레포의 스킬을 추가·수정할 때 지키는 룰. `python3 scripts/check_repo.py --tests`가 ✅ 항목을 검사한다.
+❌ 항목은 스크립트가 보지 않으니 직접 지킨다.
+
+| # | 룰 | 자동 검증 |
+|---|---|---|
+| 1 | 폴더명 = frontmatter `name`, 소문자-하이픈 | ✅ |
+| 2 | SKILL.md 100줄 미만 | ✅ |
+| 3 | `name` / `description` 필수, description 1024자 이하 | ✅ |
+| 4 | 스킬 추가·제거 시 README + `.claude-plugin/marketplace.json` + `skills.sh.json` 동시 갱신 | ✅ |
+| 5 | 스크립트는 파이썬 표준 라이브러리만 | ❌ 리뷰 |
+| 6 | 개인 경로·이메일·토큰 금지 | ✅ |
+| 7 | SKILL.md 4개 섹션 (언제 쓰나 / 단계별 완료 조건 / 검증 방법 / 하지 말 것) | ❌ 리뷰 |
+| 8 | 고정 동작은 코드로, 판단만 지시문으로. 모델이 계산하지 않는다 | ❌ 리뷰 |
+| 9 | 삭제·push·외부 전송은 기본 off, 매번 승인 | ❌ 리뷰 |
+| 10 | 모델명·가격·버전 하드코딩 금지 (쓰면 확인 날짜 + 출처) | ❌ 리뷰 |
+| 11 | 버그 수정마다 `tests/run_tests.py`에 회귀 테스트 | ❌ 리뷰 |
+| 12 | 지원 종료 시 폴더 삭제 대신 `disable-model-invocation: true` 안내문으로 교체 | ✅ (줄수 예외) |
+| 13 | 서드파티 스킬은 복사하지 않고 README에서 링크만 | ❌ 리뷰 |
+
+## 전제
+
+- 설치 경로가 곧 공개 API다. 폴더명 = 스킬 `name`이고, 한 번 공개하면 이름을 바꾸지 않는다.
+- 스킬 목록이 README / marketplace.json / skills.sh.json 세 곳에 있다. 하나만 고치면 체크가 실패한다.
+
+## 새 스킬 추가 순서
+
+1. `cp -r skills/_template skills/<name>` 후 frontmatter `name` 수정
+2. README 스킬 표에 `| [<name>](skills/<name>) | 설명 |` 행 추가
+3. `marketplace.json`의 `plugins[0].skills`에 `"./skills/<name>"` 추가
+4. `skills.sh.json`의 알맞은 `groupings[].skills`에 `"<name>"` 추가
+5. `python3 scripts/check_repo.py --tests` 통과 확인
+
+## 지원 종료
+
+폴더를 지우지 않는다. SKILL.md를 아래처럼 바꾸고, 목록 세 곳에는 그대로 둔다
+(skills.sh.json에서는 "지원 종료" 그룹으로 옮긴다).
+
+```markdown
+---
+name: <name>
+description: 지원 종료. <대체 스킬>을 쓴다.
+disable-model-invocation: true
+---
+이 스킬은 지원 종료됐다. 대신 <대체 스킬>을 쓴다.
+```
