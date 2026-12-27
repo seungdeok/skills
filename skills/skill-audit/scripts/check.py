@@ -102,7 +102,8 @@ def template_cases(path):
         if not isinstance(c, dict):
             continue
         behaviors = c.get("expected_behavior") if isinstance(c.get("expected_behavior"), list) else []
-        if (c.get("query") in PLACEHOLDER_QUERIES
+        q = c.get("query")
+        if ((isinstance(q, str) and q in PLACEHOLDER_QUERIES)
                 or (isinstance(c.get("skills"), list) and PLACEHOLDER_NAME in c["skills"])
                 or any(isinstance(b, str) and PLACEHOLDER_BEHAVIOR.match(b.strip()) for b in behaviors)):
             left.append(i)

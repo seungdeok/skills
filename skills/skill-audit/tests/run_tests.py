@@ -59,6 +59,8 @@ CASES = [
         {"skills": ["demo"], "query": "평가 사례 틀 만들어줘",
          "expected_behavior": ["query 에 '사용자가 실제로 칠 법한 문장' 같은 자리표시를 넣는다"]},
     ], ensure_ascii=False)}, [], None, 0, "S", set()),
+    ("query 가 문자열이 아니어도 죽지 않음", {"SKILL.md": GOOD_FM, "evals/cases.json": '[{"query": [1]}, {"query": {"a": 1}}, 3]'},
+     [], None, 0, "S", set()),
     ("JSON 아닌 평가 파일은 R1 아님", {"SKILL.md": GOOD_FM, "evals/cases.json": "not json"}, [], None, 0, "S", set()),
     ("예약어", {"SKILL.md": GOOD_FM.replace("demo", "claude-demo", 1)}, [], None, 1, "F", {"R4"}),
     ("예약어 대소문자", {"SKILL.md": GOOD_FM.replace("demo", "Claude-demo", 1)}, [], None, 1, "F", {"R4"}),
