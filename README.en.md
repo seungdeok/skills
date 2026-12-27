@@ -19,6 +19,7 @@ npx skills add seungdeok/skills
 
 | Skill | Description |
 |---|---|
+| [skill-audit](skills/skill-audit) | Audits a skill with deterministic checks, then semantic review, and grades it S/A/B/C/F |
 
 ## Recommended third-party skills
 
@@ -94,6 +95,7 @@ Start a new skill by copying `skills/_template/`. Authoring rules: [CLAUDE.md](C
 python3 scripts/check_repo.py          # structure + lists + personal info
 python3 scripts/check_repo.py --tests  # + each skill's tests/run_tests.py
 python3 scripts/test_check_repo.py      # regression tests for check_repo.py itself
+python3 skills/skill-audit/scripts/check.py skills --fail-on major  # skill quality (rules 14, 15, ...)
 ```
 
 CI runs it with `--tests` on every push and PR.

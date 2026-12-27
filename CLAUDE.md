@@ -1,7 +1,7 @@
 # 스킬 작성 룰
 
 이 레포의 스킬을 추가·수정할 때 지키는 룰. `python3 scripts/check_repo.py --tests`가 ✅ 항목을 검사한다.
-✅ (`skill-audit`) 항목은 `skill-audit` 스킬(#4, 아직 없음)이 검사할 예정이다. 추가되기 전까지는 직접 지킨다. ❌ 항목은 스크립트가 보지 않으니 직접 지킨다.
+✅ (`skill-audit`) 항목은 CI가 `skills/skill-audit/scripts/check.py skills --fail-on major`로 검사한다. ❌ 항목은 스크립트가 보지 않으니 직접 지킨다.
 
 | # | 룰 | 자동 검증 |
 |---|---|---|
