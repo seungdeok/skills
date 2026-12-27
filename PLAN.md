@@ -57,7 +57,7 @@ skills/
 
 ## 5. 결정
 
-1. **레포 이름** — `seungdeok/skills`, 마켓플레이스·플러그인 이름 `seungdeok-skills` ✅
+1. **레포 이름** — `seungdeok/skills`, 플러그인 `seungdeok` · 마켓플레이스 `skills` (설치: `seungdeok@skills`) ✅
 2. **첫 스킬** — 미정 (web-debugger, harness 계열 중 택1)
 3. **공개 범위** — 현재 private. 플러그인 자동 업데이트에 SSH 리모트/인증 필요. 공개 전환 시 개인정보 룰 즉시 효력
 4. **README 언어** — 한국어 기본, 영어 보조 (3단계) ✅

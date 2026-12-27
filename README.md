@@ -10,7 +10,7 @@ npx skills add seungdeok/skills
 
 # Claude Code 플러그인
 /plugin marketplace add seungdeok/skills
-/plugin install seungdeok-skills@seungdeok-skills
+/plugin install seungdeok@skills
 ```
 
 ## 스킬

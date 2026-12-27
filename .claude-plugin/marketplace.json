@@ -1,10 +1,10 @@
 {
-  "name": "seungdeok-skills",
+  "name": "skills",
   "owner": { "name": "seungdeok" },
   "description": "seungdeok의 에이전트 스킬 모음",
   "plugins": [
     {
-      "name": "seungdeok-skills",
+      "name": "seungdeok",
       "description": "seungdeok의 에이전트 스킬 묶음",
       "source": "./",
       "strict": false,
