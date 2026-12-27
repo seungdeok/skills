@@ -48,8 +48,9 @@ INLINE_LINK = re.compile(r"\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
 REF_LINK = re.compile(r"^\s*\[(?!\^)[^\]]+\]:\s*<?([^\s>]+)>?", re.M)  # [^1]: 각주는 링크 아님
 # 링크로 보지 않을 구간: 코드 펜스(들여쓰기·4-backtick 포함), HTML 주석, 인라인 코드
 FENCE = re.compile(r"^[ \t]*(`{3,}|~{3,}).*?^[ \t]*\1", re.M | re.S)
-HTML_COMMENT = re.compile(r"<!--.*?-->", re.S)
-INLINE_CODE = re.compile(r"(`+)[^\n]*?\1")
+# 인라인 코드와 HTML 주석은 한 번에 왼쪽부터 지운다 (먼저 열린 쪽이 이긴다). 길이가 같은 backtick 끼리만, \` 는 글자.
+CODE_OR_COMMENT = re.compile(r"(?<![`\\])(`+)(?!`)[^\n]*?(?<!`)\1(?!`)|<!--.*?-->", re.S)
+QUOTED = re.compile(r"""^("(?:\\.|[^"\\])*"|'(?:''|[^'])*')(?:\s+#.*)?$""")
 REF_MAX_LINES = 100
 RESOURCE_DIRS = ("scripts", "references")
 SKIP_PARTS = {"node_modules", "venv", "__pycache__"}
@@ -91,9 +92,9 @@ def frontmatter(text):
             key = None
             continue
         key, val = m.group(1), m.group(2).strip()
-        q = re.match(r"""^(["'])(.*?)\1(?:\s+#.*)?$""", val)
-        if q:  # 따옴표 값 뒤 주석은 버린다
-            val = q.group(2)
+        q = QUOTED.match(val)
+        if q:  # 따옴표 값 뒤 주석은 버린다. 이스케이프된 따옴표(\" · '')는 값의 일부
+            val = q.group(1)[1:-1]
         elif val[:1] in ("'", '"'):
             val = val.strip("\"'")
         else:
@@ -140,7 +141,7 @@ def files_under(base):
 
 
 def links(text):
-    text = INLINE_CODE.sub("", HTML_COMMENT.sub("", FENCE.sub("", text)))
+    text = CODE_OR_COMMENT.sub("", FENCE.sub("", text))
     return INLINE_LINK.findall(text) + REF_LINK.findall(text)
 
 
@@ -226,8 +227,8 @@ def audit(skill_dir):
                 compile(f.read_bytes(), rel, "exec")  # bytes: coding cookie·BOM 처리
             except SyntaxError as e:
                 add("R6", "BLOCKER", f"파이썬 문법 오류: {e.msg} (줄 {e.lineno})", rel)
-            except ValueError as e:
-                add("R6", "BLOCKER", f"파이썬 파일을 컴파일할 수 없음: {e}", rel)
+            except (ValueError, RecursionError) as e:
+                add("R6", "BLOCKER", f"파이썬 파일을 컴파일할 수 없음: {type(e).__name__} {e}"[:200], rel)
         elif f.suffix == ".sh":
             err = shell_check(f, texts[f].split("\n", 1)[0])
             if err:
@@ -254,6 +255,14 @@ def grade(findings):
     return "S" if major == 0 else "A" if major <= 2 else "B" if major <= 4 else "C"
 
 
+def has_skill(d):
+    """SKILL.md 가 있는 폴더인가. 읽을 수 없는 폴더는 스킬로 넘겨 audit 이 그 스킬의 error 로 남기게 한다."""
+    try:
+        return (d / "SKILL.md").is_file()
+    except OSError:
+        return True
+
+
 def collect(paths):
     dirs = []
     for p in map(Path, paths):
@@ -261,11 +270,11 @@ def collect(paths):
             dirs.append(p.parent)
         elif not p.is_dir():
             raise InputError(f"{p}: 스킬 폴더가 아님")
-        elif (p / "SKILL.md").is_file():
+        elif has_skill(p):
             dirs.append(p)
         else:
             # 여러 스킬이 든 폴더. _로 시작하는 폴더(_template 등)는 뺀다.
-            found = sorted(d for d in p.iterdir() if (d / "SKILL.md").is_file() and not d.name.startswith("_"))
+            found = sorted(d for d in p.iterdir() if d.is_dir() and not d.name.startswith("_") and has_skill(d))
             if not found:
                 raise InputError(f"{p}: 스킬(SKILL.md)이 없음")
             dirs += found

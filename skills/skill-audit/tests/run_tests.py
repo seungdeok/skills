@@ -69,6 +69,13 @@ CASES = [
      [], None, 0, "S", set()),
     ("따옴표 값 안의 예약어는 잡는다", {"SKILL.md": GOOD_FM.replace("name: demo", "name: 'claude-demo' # c")},
      [], None, 1, "F", {"R4"}),
+    ("이스케이프된 큰따옴표 뒤 예약어는 값의 일부", {"SKILL.md": GOOD_FM.replace("name: demo", 'name: "x\\" # claude"')},
+     [], None, 1, "F", {"R4"}),
+    ("작은따옴표 '' 뒤 태그는 값의 일부", {"SKILL.md": GOOD_FM.replace("description: 데모를 만든다. 데모 요청에 쓴다.", "description: 'a '' # <b>'")},
+     [], None, 1, "F", {"R5"}),
+    ("따옴표 안의 # 은 주석 아님", {"SKILL.md": GOOD_FM.replace("name: demo", 'name: "a#claude"')}, [], None, 1, "F", {"R4"}),
+    ("너무 깊은 파이썬 식은 R6 (traceback 없음)", {"SKILL.md": GOOD_FM + "scripts/x.py\n",
+                                         "scripts/x.py": "x=" + "1+" * 200000 + "1\n"}, [], None, 1, "F", {"R6"}),
     ("비UTF8 SKILL.md 는 R9 경고", {"SKILL.md": GOOD_FM.encode("utf-8") + b"\xff\xfe\n"}, [], None, 0, "S", {"R9"}),
     ("XML 태그", {"SKILL.md": GOOD_FM.replace("만든다.", "<b>만든다</b>.")}, [], None, 1, "F", {"R5"}),
     ("py 문법 오류", {"SKILL.md": GOOD_FM + "scripts/x.py\n", "scripts/x.py": "def (:\n"}, [], None, 1, "F", {"R6"}),
@@ -95,6 +102,12 @@ CASES = [
          "본문[^1]\n\n[^1]: b.md 참고\n")}, [], None, 0, "S", set()),
     ("링크 무시 구간 밖의 진짜 링크는 잡는다", {"SKILL.md": GOOD_FM + "references/a.md\n", "references/b.md": "b\n",
                                         "references/a.md": "`code`\n<!-- c -->\n[b](b.md)\n"}, [], None, 0, "A", {"R2"}),
+    ("인라인 코드 속 주석 기호는 주석이 아님", {"SKILL.md": GOOD_FM + "references/a.md\n", "references/b.md": "b\n",
+        "references/a.md": "쓰기: `<!--` 로 시작\n\n[b](b.md)\n\n`-->` 로 끝\n"}, [], None, 0, "A", {"R2"}),
+    ("길이가 다른 backtick 은 짝이 아님", {"SKILL.md": GOOD_FM + "references/a.md\n", "references/b.md": "b\n",
+        "references/a.md": "a ` b [b](b.md) c `` d\n"}, [], None, 0, "A", {"R2"}),
+    ("이스케이프된 backtick 은 코드가 아님", {"SKILL.md": GOOD_FM + "references/a.md\n", "references/b.md": "b\n",
+        "references/a.md": "\\` [b](b.md) \\`\n"}, [], None, 0, "A", {"R2"}),
     ("SKILL.md 역링크는 허용", {"SKILL.md": GOOD_FM + "references/a.md\n", "references/a.md": "[뒤로](../SKILL.md)\n"},
      [], None, 0, "S", set()),
     ("긴 reference 목차 없음", {"SKILL.md": GOOD_FM + "references/long.md\n", "references/long.md": LONG_REF},
@@ -231,6 +244,29 @@ def test_unreadable_files():
     return all(results)
 
 
+def test_unreadable_skill_among_many():
+    """여러 스킬 중 한 폴더를 읽을 수 없어도 나머지는 등급, 그 스킬은 error, exit 2."""
+    if hasattr(os, "geteuid") and os.geteuid() == 0:
+        return True
+    with tempfile.TemporaryDirectory() as tmp:
+        t = Path(tmp)
+        for n in ("bad", "ok"):
+            (t / n).mkdir()
+            (t / n / "SKILL.md").write_text(GOOD_FM.replace("demo", n, 1), encoding="utf-8")
+        (t / "bad").chmod(0)
+        try:
+            outs = [run_raw(str(t), "--json"), run_raw(str(t / "ok"), str(t / "bad"), "--json")]
+        finally:
+            (t / "bad").chmod(0o755)
+        for r in outs:
+            if not no_crash(r):
+                return False
+            skills = {s["skill"]: s for s in json.loads(r.stdout)["skills"]}
+            if not ("error" in skills["bad"] and skills["ok"]["grade"] == "S"):
+                return False
+        return True
+
+
 def test_deep_json():
     """깊게 중첩된 --semantic · cases.json 도 traceback 없이 처리."""
     deep = "[" * 100000 + "]" * 100000
@@ -273,6 +309,7 @@ def main():
                       ("스킬 하나가 망가져도 계속", test_one_bad_skill_does_not_abort),
                       ("읽을 수 없는 파일·폴더는 exit 2", test_unreadable_files),
                       ("깊은 JSON 은 traceback 없음", test_deep_json),
+                      ("읽을 수 없는 스킬 폴더 하나가 있어도 계속", test_unreadable_skill_among_many),
                       ("R7 은 파일 수에 선형", test_r7_linear),
                       ("자기 언급만 있으면 R7", test_self_mention_only)):
         ok = fn()
