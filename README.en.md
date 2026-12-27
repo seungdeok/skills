@@ -84,7 +84,8 @@ skills/<skill-name>/
 ├── SKILL.md            # under 100 lines
 ├── references/         # detailed docs (read only when needed)
 ├── scripts/            # fixed behavior, calculations, validation
-└── tests/run_tests.py  # standard library only
+├── tests/run_tests.py  # standard library only
+└── evals/cases.json    # 3+ eval cases (written before the instructions)
 ```
 
 Start a new skill by copying `skills/_template/`. Authoring rules: [CLAUDE.md](CLAUDE.md) (Korean). PR rules: [CONTRIBUTING.md](CONTRIBUTING.md) (Korean).

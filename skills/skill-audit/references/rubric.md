@@ -27,7 +27,7 @@ frontmatter가 없거나 닫히지 않으면 `check.py`는 그 스킬을 채점�
 
 | ID | 항목 | 심각도 |
 |---|---|---|
-| R1 | 템플릿 placeholder가 SKILL.md에 남아 있음 (`name: skill-name`, 템플릿 description, 템플릿 줄이 **줄 전체로** 그대로 남은 경우만) | BLOCKER |
+| R1 | 템플릿 placeholder가 SKILL.md에 남아 있음 (`name: skill-name`, 템플릿 description, 템플릿 줄이 **줄 전체로** 그대로 남은 경우만), 또는 `evals/cases.json`의 사례 중 하나라도 템플릿 값(`query`, `skills: ["skill-name"]`, `관찰 가능한 기대 동작 N`)이 그대로 남아 있음 | BLOCKER |
 | R2 | `references/` 문서가 스킬 안의 다른 `.md`로 링크함 (SKILL.md에서 한 단계 깊이만). 자기 앵커, SKILL.md 역링크, 코드 블록, 없는 파일은 제외 | MAJOR |
 | R3 | 100줄 넘는 `references/` 문서 맨 위(40줄 안)에 목차가 없음 | MAJOR |
 | R4 | `name`에 예약어 `anthropic` · `claude` (대소문자 무시) | BLOCKER |

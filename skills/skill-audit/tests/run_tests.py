@@ -48,6 +48,20 @@ CASES = [
     ("placeholder name", {"SKILL.md": GOOD_FM.replace("name: demo", "name: skill-name")}, [], None, 1, "F", {"R1"}),
     ("본문 속 같은 단어는 placeholder 아님", {"SKILL.md": GOOD_FM + "`<skill-name>-workspace/` 에 둔다. 이 스킬이 필요한 상황은 드물다.\n"},
      [], None, 0, "S", set()),
+    ("템플릿 평가 사례 잔존", {"SKILL.md": GOOD_FM, "evals/cases.json": '[{"query": "사용자가 실제로 칠 법한 문장"}]'},
+     [], None, 1, "F", {"R1"}),
+    ("채운 평가 사례는 정상", {"SKILL.md": GOOD_FM, "evals/cases.json": '[{"query": "데모 만들어줘"}]'}, [], None, 0, "S", set()),
+    ("일부만 채운 평가 사례", {"SKILL.md": GOOD_FM, "evals/cases.json": json.dumps([
+        {"skills": ["demo"], "query": "데모 만들어줘", "expected_behavior": ["데모를 만든다"]},
+        {"skills": ["skill-name"], "query": "다른 표현으로 같은 일을 시키는 문장", "expected_behavior": ["관찰 가능한 기대 동작 1"]},
+    ], ensure_ascii=False)}, [], None, 1, "F", {"R1"}),
+    ("기대 동작에 템플릿 문구를 인용만 하면 정상", {"SKILL.md": GOOD_FM, "evals/cases.json": json.dumps([
+        {"skills": ["demo"], "query": "평가 사례 틀 만들어줘",
+         "expected_behavior": ["query 에 '사용자가 실제로 칠 법한 문장' 같은 자리표시를 넣는다"]},
+    ], ensure_ascii=False)}, [], None, 0, "S", set()),
+    ("query 가 문자열이 아니어도 죽지 않음", {"SKILL.md": GOOD_FM, "evals/cases.json": '[{"query": [1]}, {"query": {"a": 1}}, 3]'},
+     [], None, 0, "S", set()),
+    ("JSON 아닌 평가 파일은 R1 아님", {"SKILL.md": GOOD_FM, "evals/cases.json": "not json"}, [], None, 0, "S", set()),
     ("예약어", {"SKILL.md": GOOD_FM.replace("demo", "claude-demo", 1)}, [], None, 1, "F", {"R4"}),
     ("예약어 대소문자", {"SKILL.md": GOOD_FM.replace("demo", "Claude-demo", 1)}, [], None, 1, "F", {"R4"}),
     ("XML 태그", {"SKILL.md": GOOD_FM.replace("만든다.", "<b>만든다</b>.")}, [], None, 1, "F", {"R5"}),
@@ -154,6 +168,12 @@ def test_repo_template_is_placeholder():
     with tempfile.TemporaryDirectory() as tmp:
         root = make(tmp, {"SKILL.md": tpl.read_text(encoding="utf-8")})
         code, grade, ids = run({"SKILL.md": tpl.read_text(encoding="utf-8")})
+        evals = tpl.parent / "evals" / "cases.json"
+        if evals.exists():
+            # SKILL.md 를 채워도 평가 사례가 템플릿 그대로면 R1
+            c2, g2, i2 = run({"SKILL.md": GOOD_FM, "evals/cases.json": evals.read_text(encoding="utf-8")})
+            if not (c2 == 1 and "R1" in i2):
+                return False
         return code == 1 and grade == "F" and "R1" in ids
 
 

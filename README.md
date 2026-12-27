@@ -84,7 +84,8 @@ skills/<skill-name>/
 ├── SKILL.md            # 100줄 미만
 ├── references/         # 상세 문서 (필요할 때만 읽음)
 ├── scripts/            # 고정 동작, 계산, 검증
-└── tests/run_tests.py  # 표준 라이브러리만
+├── tests/run_tests.py  # 표준 라이브러리만
+└── evals/cases.json    # 평가 사례 3개 이상 (지시문보다 먼저)
 ```
 
 새 스킬은 `skills/_template/`을 복사해서 시작한다. 작성 룰은 [CLAUDE.md](CLAUDE.md), PR 룰은 [CONTRIBUTING.md](CONTRIBUTING.md).
