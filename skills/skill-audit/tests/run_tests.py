@@ -40,7 +40,13 @@ def run(files, *args, semantic=None):
 LONG_REF = "\n".join(f"줄 {i}" for i in range(120))
 TOC_REF = "# 문서\n\n## 목차\n- a\n\n" + LONG_REF
 
-CASES = [
+DEEP_EXPR = [
+    # 3.11+ 는 compile() 이 RecursionError. 3.9 는 이 깊이에서 그냥 컴파일되고, 더 깊으면 segfault 라 넣지 않는다.
+    ("너무 깊은 파이썬 식은 R6 (traceback 없음)", {"SKILL.md": GOOD_FM + "scripts/x.py\n",
+                                         "scripts/x.py": "x=" + "1+" * 50000 + "1\n"}, [], None, 1, "F", {"R6"}),
+] if sys.version_info >= (3, 11) else []
+
+CASES = DEEP_EXPR + [
     # (설명, files, 추가 인자, semantic, 기대 exit, 기대 등급, 있어야 할 ID)
     ("깨끗한 스킬", {"SKILL.md": GOOD_FM + "본문\n"}, [], None, 0, "S", set()),
     ("frontmatter 없음 → 입력 오류", {"SKILL.md": "본문\n"}, [], None, 2, None, set()),
@@ -74,8 +80,6 @@ CASES = [
     ("작은따옴표 '' 뒤 태그는 값의 일부", {"SKILL.md": GOOD_FM.replace("description: 데모를 만든다. 데모 요청에 쓴다.", "description: 'a '' # <b>'")},
      [], None, 1, "F", {"R5"}),
     ("따옴표 안의 # 은 주석 아님", {"SKILL.md": GOOD_FM.replace("name: demo", 'name: "a#claude"')}, [], None, 1, "F", {"R4"}),
-    ("너무 깊은 파이썬 식은 R6 (traceback 없음)", {"SKILL.md": GOOD_FM + "scripts/x.py\n",
-                                         "scripts/x.py": "x=" + "1+" * 200000 + "1\n"}, [], None, 1, "F", {"R6"}),
     ("비UTF8 SKILL.md 는 R9 경고", {"SKILL.md": GOOD_FM.encode("utf-8") + b"\xff\xfe\n"}, [], None, 0, "S", {"R9"}),
     ("XML 태그", {"SKILL.md": GOOD_FM.replace("만든다.", "<b>만든다</b>.")}, [], None, 1, "F", {"R5"}),
     ("py 문법 오류", {"SKILL.md": GOOD_FM + "scripts/x.py\n", "scripts/x.py": "def (:\n"}, [], None, 1, "F", {"R6"}),
@@ -227,12 +231,13 @@ def test_unreadable_files():
     if hasattr(os, "geteuid") and os.geteuid() == 0:
         return True  # root 는 권한을 무시한다
     results = []
-    for rel in ("references/a.md", "scripts/x.py", "scripts/x.sh", "scripts", None):
+    for rel, mode in (("references/a.md", 0), ("scripts/x.py", 0), ("scripts/x.sh", 0), ("scripts", 0),
+                      ("scripts", 0o444), ("references", 0o444), (None, 0)):  # 444: 목록은 보이고 stat 은 안 됨
         with tempfile.TemporaryDirectory() as tmp:
             root = make(tmp, {"SKILL.md": GOOD_FM + "references/a.md scripts/x.py scripts/x.sh\n",
                               "references/a.md": "a\n", "scripts/x.py": "x = 1\n", "scripts/x.sh": "echo\n"})
             target = root / rel if rel else Path(tmp)
-            target.chmod(0)
+            target.chmod(mode)
             try:
                 r = run_raw(str(root if rel else Path(tmp)), "--json")
             finally:

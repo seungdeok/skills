@@ -18,6 +18,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 from pathlib import Path
@@ -105,7 +106,7 @@ def frontmatter(text):
 
 def template_cases(path):
     """템플릿 값이 남은 사례 번호(1부터). 파일이 없거나 JSON이 아니면 빈 목록 (형식은 여기서 보지 않는다)."""
-    if not path.is_file():
+    if not is_regular(path):
         return []
     try:
         data = json.loads(read(path))
@@ -126,6 +127,15 @@ def template_cases(path):
     return left
 
 
+def is_regular(p):
+    """일반 파일인가. 없거나 깨진 링크면 False, 권한 등으로 확인할 수 없으면 OSError.
+    Path.is_file() 은 3.14부터 권한 오류를 False 로 삼키므로 쓰지 않는다."""
+    try:
+        return stat.S_ISREG(p.stat().st_mode)
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+
+
 def files_under(base):
     """숨김·벤더 폴더, 깨진 링크를 뺀 일반 파일. 읽을 수 없는 폴더는 InputError."""
     def fail(e):
@@ -135,8 +145,11 @@ def files_under(base):
         dirs[:] = sorted(d for d in dirs if not d.startswith(".") and d not in SKIP_PARTS)
         for n in sorted(names):
             f = Path(root) / n
-            if not n.startswith(".") and f.is_file():
-                out.append(f)
+            try:
+                if not n.startswith(".") and is_regular(f):
+                    out.append(f)
+            except OSError as e:
+                fail(e)
     return out
 
 
@@ -258,7 +271,7 @@ def grade(findings):
 def has_skill(d):
     """SKILL.md 가 있는 폴더인가. 읽을 수 없는 폴더는 스킬로 넘겨 audit 이 그 스킬의 error 로 남기게 한다."""
     try:
-        return (d / "SKILL.md").is_file()
+        return is_regular(d / "SKILL.md")
     except OSError:
         return True
 
