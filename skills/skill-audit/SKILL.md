@@ -11,21 +11,22 @@ description: 에이전트 스킬 폴더를 결정적 검사(스크립트) → �
 - 쓰지 않을 때: 형식만 볼 때(`skills-lint`), 실제 세션을 띄워 동작을 평가할 때
 
 ## 단계별 완료 조건
-1. **형식 검사** — `skills-lint` 스킬이 설치돼 있으면 먼저 돌린다. 없으면 건너뛴다.
-   완료 조건: skills-lint 결과를 받았거나, 없다는 사실을 보고에 적었다.
-2. **결정적 검사** — 실행한다:
+1. **형식 검사** — `skills-lint` 스킬이 설치돼 있으면 먼저 `--json`으로 돌린다. 없으면 건너뛴다.
+   완료 조건: skills-lint JSON을 받아 오류를 보고의 "형식" 줄에 옮겼거나, 없다는 사실을 적었다.
+2. **결정적 검사** — 이 스킬 폴더의 `scripts/check.py`를 검사할 스킬 경로로 실행한다:
    ```bash
-   python3 scripts/check.py <스킬 폴더> --json
+   python3 <이 스킬 경로>/scripts/check.py <검사할 스킬 폴더> --json
    ```
    완료 조건: JSON을 받았다. 등급과 지적은 이 출력 그대로 쓴다.
+   exit 2(입력 오류: 경로·frontmatter 등)면 등급을 내지 않고 오류를 보고한 뒤 끝낸다.
 3. **BLOCKER면 멈춘다** — 등급이 `F`면 의미 판정을 하지 않는다. BLOCKER 목록과 고칠 곳을 보고하고 끝낸다.
 4. **의미 판정** — `references/rubric.md`의 T1–T6, R8을 description과 본문에 대해 판정한다.
    - 지적마다 근거 문장을 인용한다. 인용할 문장이 없으면 지적하지 않는다.
    - 지적이 없으면 없다고 쓴다. 지적을 만들어내지 않는다.
-   완료 조건: 지적을 rubric의 JSON 형식으로 파일에 썼다 (없으면 `[]`).
+   완료 조건: 지적을 rubric의 JSON 형식으로 파일에 썼다 (없으면 `[]`). `skill`은 2단계 출력의 `skill` 값 그대로.
 5. **최종 등급** — 등급은 직접 계산하지 않고 스크립트에 맡긴다:
    ```bash
-   python3 scripts/check.py <스킬 폴더> --semantic <지적 JSON> --json
+   python3 <이 스킬 경로>/scripts/check.py <검사할 스킬 폴더> --semantic <지적 JSON> --json
    ```
    완료 조건: 이 출력의 `grade`를 최종 등급으로 보고했다.
 
@@ -43,6 +44,7 @@ description: 에이전트 스킬 폴더를 결정적 검사(스크립트) → �
 ## 보고 형식
 ```
 <스킬>: <등급>
+형식: skills-lint 결과 (또는 "skills-lint 없음")
 BLOCKER/MAJOR: [ID] 파일 — 내용 (근거)
 MINOR: ...
 ```
