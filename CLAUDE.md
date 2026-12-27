@@ -38,8 +38,11 @@
 ## 새 스킬 추가 순서
 
 1. `cp -r skills/_template skills/<name>` 후 frontmatter `name` 수정
-2. **지시문보다 평가 먼저**: 스킬 없이 Claude에게 일을 시켜 빠진 것을 찾고, `evals/cases.json`에 사례를 3개 이상 쓴다
-   (부정 사례 1개 포함). 그 사례를 통과할 최소한의 지시문만 SKILL.md에 쓰고 반복한다
+2. **지시문보다 평가 먼저**
+   1. 스킬 없이 Claude에게 일을 시켜 빠진 것을 찾는다
+   2. `evals/cases.json`에 사례를 3개 이상 쓴다 (이 레포 룰: 그중 1개는 부정 사례)
+   3. 스킬 없이 사례를 돌려 기준선을 잡는다
+   4. 사례를 통과할 최소한의 지시문만 SKILL.md에 쓰고, 기준선과 비교하며 반복한다
 3. README.md · README.en.md 스킬 표에 `| [<name>](skills/<name>) | 설명 |` 행 추가
 4. `marketplace.json`의 `plugins[0].skills`에 `"./skills/<name>"` 추가
 5. `skills.sh.json`의 알맞은 `groupings[].skills`에 `"<name>"` 추가

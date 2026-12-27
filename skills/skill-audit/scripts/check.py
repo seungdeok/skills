@@ -35,7 +35,13 @@ PLACEHOLDER_LINES = {
 }
 PLACEHOLDER_NAME = "skill-name"
 PLACEHOLDER_DESC = "무엇을 하는 스킬인지"
-PLACEHOLDER_EVAL = "사용자가 실제로 칠 법한 문장"  # _template/evals/cases.json
+# _template/evals/cases.json 의 값. 사례 하나라도 이 값이 그대로면 placeholder.
+PLACEHOLDER_QUERIES = {
+    "사용자가 실제로 칠 법한 문장",
+    "다른 표현으로 같은 일을 시키는 문장",
+    "이 스킬을 쓰면 안 되는 비슷한 요청 (부정 사례)",
+}
+PLACEHOLDER_BEHAVIOR = re.compile(r"^관찰 가능한 기대 동작 \d+$")
 TOC_LINE = re.compile(r"^(?:#+\s*|\*\*)?(?:\d+\.\s*)?(목차|차례|contents|table of contents|index)(?:\*\*)?:?\s*$", re.I)
 INLINE_LINK = re.compile(r"\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
 REF_LINK = re.compile(r"^\s*\[[^\]]+\]:\s*<?([^\s>]+)>?", re.M)
@@ -79,6 +85,28 @@ def frontmatter(text):
             val = re.sub(r"\s+#.*$", "", val)  # YAML 줄 끝 주석
         fm[key] = "" if val in ("|", ">", "|-", ">-") else val
     return None
+
+
+def template_cases(path):
+    """템플릿 값이 남은 사례 번호(1부터). 파일이 없거나 JSON이 아니면 빈 목록 (형식은 여기서 보지 않는다)."""
+    if not path.is_file():
+        return []
+    try:
+        data = json.loads(read(path) or "")
+    except ValueError:
+        return []
+    if not isinstance(data, list):
+        return []
+    left = []
+    for i, c in enumerate(data, 1):
+        if not isinstance(c, dict):
+            continue
+        behaviors = c.get("expected_behavior") if isinstance(c.get("expected_behavior"), list) else []
+        if (c.get("query") in PLACEHOLDER_QUERIES
+                or (isinstance(c.get("skills"), list) and PLACEHOLDER_NAME in c["skills"])
+                or any(isinstance(b, str) and PLACEHOLDER_BEHAVIOR.match(b.strip()) for b in behaviors)):
+            left.append(i)
+    return left
 
 
 def files_under(base):
@@ -150,9 +178,9 @@ def audit(skill_dir):
         hits.insert(0, "description 템플릿 문장")
     if hits:
         add("R1", "BLOCKER", f"템플릿 placeholder 잔존: {hits}")
-    cases = skill_dir / "evals" / "cases.json"
-    if cases.is_file() and PLACEHOLDER_EVAL in (read(cases) or ""):
-        add("R1", "BLOCKER", "템플릿 평가 사례가 그대로 남아 있음", "evals/cases.json")
+    left = template_cases(skill_dir / "evals" / "cases.json")
+    if left:
+        add("R1", "BLOCKER", f"템플릿 평가 사례가 남아 있음: {left}번째 사례", "evals/cases.json")
     if any(w in name.lower() for w in RESERVED):
         add("R4", "BLOCKER", f"name에 예약어 {RESERVED}")
     if XML_TAG.search(name) or XML_TAG.search(desc):
