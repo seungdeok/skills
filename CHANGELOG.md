@@ -13,3 +13,8 @@
 - CLAUDE.md 룰 14–19 (references 깊이·목차, name 예약어, XML 태그 금지 등), check_repo.py가 룰 16·17 검사, `scripts/test_check_repo.py` 회귀 테스트
 - `skill-audit` 스킬: 결정적 검사 + 의미 판정으로 S/A/B/C/F 등급, CI에서 `--fail-on major`
 - `_template/evals/cases.json` 평가 사례 틀, skill-audit R1이 남은 템플릿 사례를 잡음
+- skill-audit R9: UTF-8이 아닌 SKILL.md 경고
+
+### Fixed
+- skill-audit R2가 인라인 코드·들여쓴 펜스·HTML 주석·각주 속 링크를 잡던 오탐, 따옴표 값 뒤 YAML 주석이 R4·R5에 걸리던 오탐
+- skill-audit가 읽을 수 없는 파일·폴더를 건너뛰거나 R6로 보던 것을 입력 오류(exit 2)로, 깊은 JSON traceback 제거, R7을 파일 수에 선형으로

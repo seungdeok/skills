@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """skill-audit scripts/check.py 회귀 테스트. 표준 라이브러리만."""
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -64,6 +65,11 @@ CASES = [
     ("JSON 아닌 평가 파일은 R1 아님", {"SKILL.md": GOOD_FM, "evals/cases.json": "not json"}, [], None, 0, "S", set()),
     ("예약어", {"SKILL.md": GOOD_FM.replace("demo", "claude-demo", 1)}, [], None, 1, "F", {"R4"}),
     ("예약어 대소문자", {"SKILL.md": GOOD_FM.replace("demo", "Claude-demo", 1)}, [], None, 1, "F", {"R4"}),
+    ("따옴표 값 뒤 YAML 주석은 무시", {"SKILL.md": GOOD_FM.replace("name: demo", 'name: "demo" # not claude <b>')},
+     [], None, 0, "S", set()),
+    ("따옴표 값 안의 예약어는 잡는다", {"SKILL.md": GOOD_FM.replace("name: demo", "name: 'claude-demo' # c")},
+     [], None, 1, "F", {"R4"}),
+    ("비UTF8 SKILL.md 는 R9 경고", {"SKILL.md": GOOD_FM.encode("utf-8") + b"\xff\xfe\n"}, [], None, 0, "S", {"R9"}),
     ("XML 태그", {"SKILL.md": GOOD_FM.replace("만든다.", "<b>만든다</b>.")}, [], None, 1, "F", {"R5"}),
     ("py 문법 오류", {"SKILL.md": GOOD_FM + "scripts/x.py\n", "scripts/x.py": "def (:\n"}, [], None, 1, "F", {"R6"}),
     ("py 비UTF8 + coding cookie 는 정상", {"SKILL.md": GOOD_FM + "scripts/x.py\n",
@@ -80,6 +86,15 @@ CASES = [
     ("자기 앵커 · 코드 블록 · 없는 파일 링크는 무시", {"SKILL.md": GOOD_FM + "references/a.md\n",
                                           "references/a.md": "[top](a.md#top)\n[x](CONTRIBUTING.md)\n```\n[b](b.md)\n```\n",
                                           "references/b.md": "b\n"}, [], None, 0, "S", set()),
+    ("링크가 아닌 곳은 무시: 목록 속 펜스 · 4-backtick · 인라인 코드 · HTML 주석 · 각주",
+     {"SKILL.md": GOOD_FM + "references/a.md\n", "references/b.md": "b\n", "references/a.md": (
+         "- 예:\n  ```\n  [b](b.md)\n  ```\n"
+         "````md\n```\n[b](b.md)\n```\n````\n"
+         "`[b](b.md)` 처럼 쓴다\n"
+         "<!-- [b](b.md) -->\n"
+         "본문[^1]\n\n[^1]: b.md 참고\n")}, [], None, 0, "S", set()),
+    ("링크 무시 구간 밖의 진짜 링크는 잡는다", {"SKILL.md": GOOD_FM + "references/a.md\n", "references/b.md": "b\n",
+                                        "references/a.md": "`code`\n<!-- c -->\n[b](b.md)\n"}, [], None, 0, "A", {"R2"}),
     ("SKILL.md 역링크는 허용", {"SKILL.md": GOOD_FM + "references/a.md\n", "references/a.md": "[뒤로](../SKILL.md)\n"},
      [], None, 0, "S", set()),
     ("긴 reference 목차 없음", {"SKILL.md": GOOD_FM + "references/long.md\n", "references/long.md": LONG_REF},
@@ -190,6 +205,61 @@ def test_one_bad_skill_does_not_abort():
         return r.returncode == 2 and "error" in skills["bad"] and skills["demo"]["grade"] == "S"
 
 
+def no_crash(r, code=2):
+    return r.returncode == code and "Traceback" not in r.stderr
+
+
+def test_unreadable_files():
+    """읽을 수 없는 reference·스크립트·폴더는 R6 BLOCKER 나 조용한 통과가 아니라 입력 오류(exit 2)."""
+    if hasattr(os, "geteuid") and os.geteuid() == 0:
+        return True  # root 는 권한을 무시한다
+    results = []
+    for rel in ("references/a.md", "scripts/x.py", "scripts/x.sh", "scripts", None):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make(tmp, {"SKILL.md": GOOD_FM + "references/a.md scripts/x.py scripts/x.sh\n",
+                              "references/a.md": "a\n", "scripts/x.py": "x = 1\n", "scripts/x.sh": "echo\n"})
+            target = root / rel if rel else Path(tmp)
+            target.chmod(0)
+            try:
+                r = run_raw(str(root if rel else Path(tmp)), "--json")
+            finally:
+                target.chmod(0o755)
+            ok = no_crash(r)
+            if ok and rel:
+                ok = "error" in json.loads(r.stdout)["skills"][0]
+            results.append(ok)
+    return all(results)
+
+
+def test_deep_json():
+    """깊게 중첩된 --semantic · cases.json 도 traceback 없이 처리."""
+    deep = "[" * 100000 + "]" * 100000
+    with tempfile.TemporaryDirectory() as tmp:
+        root = make(tmp, {"SKILL.md": GOOD_FM, "evals/cases.json": deep})
+        (Path(tmp) / "sem.json").write_text(deep)
+        a = run_raw(str(root), "--semantic", str(Path(tmp) / "sem.json"))
+        b = run_raw(str(root), "--json")
+        return no_crash(a) and no_crash(b, 0)
+
+
+def test_r7_linear():
+    """번들 파일 800개도 몇 초 안에 끝난다 (파일을 한 번씩만 읽는다)."""
+    import time
+    files = {"SKILL.md": GOOD_FM + "".join(f"scripts/m{i}.py\n" for i in range(800))}
+    files.update({f"scripts/m{i}.py": f"x = {i}\n" for i in range(800)})
+    with tempfile.TemporaryDirectory() as tmp:
+        root = make(tmp, files)
+        start = time.monotonic()
+        r = run_raw(str(root), "--json")
+        return no_crash(r, 0) and time.monotonic() - start < 5
+
+
+def test_self_mention_only():
+    """자기 자신 안에서만 이름이 나오는 파일은 여전히 R7."""
+    code, grade, ids = run({"SKILL.md": GOOD_FM, "scripts/solo.py": "# usage: solo.py\n"})
+    return code == 0 and ids == {"R7"}
+
+
 def main():
     failed = 0
     for label, files, args, sem, exp_code, exp_grade, exp_ids in CASES:
@@ -200,7 +270,11 @@ def main():
     for label, fn in (("_template 제외", test_template_skipped), ("입력 오류는 exit 2", test_input_errors),
                       ("SKILL.md 경로 · 비UTF8", test_skill_md_path_and_nonutf8),
                       ("_template 은 placeholder", test_repo_template_is_placeholder),
-                      ("스킬 하나가 망가져도 계속", test_one_bad_skill_does_not_abort)):
+                      ("스킬 하나가 망가져도 계속", test_one_bad_skill_does_not_abort),
+                      ("읽을 수 없는 파일·폴더는 exit 2", test_unreadable_files),
+                      ("깊은 JSON 은 traceback 없음", test_deep_json),
+                      ("R7 은 파일 수에 선형", test_r7_linear),
+                      ("자기 언급만 있으면 R7", test_self_mention_only)):
         ok = fn()
         print(f"{'ok  ' if ok else 'FAIL'} {label}")
         failed += not ok
