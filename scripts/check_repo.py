@@ -14,6 +14,8 @@ SKILLS = ROOT / "skills"
 NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 MAX_LINES = 100
 MAX_DESC = 1024
+RESERVED = ("anthropic", "claude")
+XML_TAG = re.compile(r"</?[A-Za-z][^>]*>")
 
 # 패턴 소스가 자기 자신에 걸리지 않게 작성되어 있다.
 SECRET_PATTERNS = [
@@ -68,7 +70,14 @@ def check_skills(errors):
             errors.append(f"{d.name}: 폴더명은 소문자-하이픈만")
         if fm.get("name") != d.name:
             errors.append(f"{d.name}: frontmatter name({fm.get('name')!r}) != 폴더명")
+        name = fm.get("name", "")
+        if any(w in name for w in RESERVED):
+            errors.append(f"{d.name}: name에 예약어 {RESERVED} 금지")
+        if XML_TAG.search(name):
+            errors.append(f"{d.name}: name에 XML 태그 금지")
         desc = fm.get("description", "")
+        if XML_TAG.search(desc):
+            errors.append(f"{d.name}: description에 XML 태그 금지")
         if not desc:
             errors.append(f"{d.name}: description 필수")
         elif len(desc) > MAX_DESC:

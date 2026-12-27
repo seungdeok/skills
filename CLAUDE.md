@@ -1,7 +1,7 @@
 # 스킬 작성 룰
 
 이 레포의 스킬을 추가·수정할 때 지키는 룰. `python3 scripts/check_repo.py --tests`가 ✅ 항목을 검사한다.
-❌ 항목은 스크립트가 보지 않으니 직접 지킨다.
+✅ (`skill-audit`) 항목은 `skill-audit` 스킬이 검사한다. ❌ 항목은 스크립트가 보지 않으니 직접 지킨다.
 
 | # | 룰 | 자동 검증 |
 |---|---|---|
@@ -18,6 +18,17 @@
 | 11 | 버그 수정마다 `tests/run_tests.py`에 회귀 테스트 | ❌ 리뷰 |
 | 12 | 지원 종료 시 폴더 삭제 대신 `disable-model-invocation: true` 안내문으로 교체 | ✅ (줄수 예외) |
 | 13 | 서드파티 스킬은 복사하지 않고 README에서 링크만 | ❌ 리뷰 |
+| 14 | `references/`는 SKILL.md에서 **한 단계 깊이**만. 중첩하면 Claude가 `head -100`처럼 파일 일부만 읽는다 | ✅ (`skill-audit`) |
+| 15 | 100줄 넘는 `references/` 파일은 맨 위에 목차 | ✅ (`skill-audit`) |
+| 16 | `name`에 예약어 `anthropic` · `claude` 금지, XML 태그 금지 | ✅ |
+| 17 | `description`에 XML 태그 금지 | ✅ |
+| 18 | 여러 도메인을 다루는 스킬은 `references/`를 도메인별로 쪼갠다 (관련 맥락만 로드되도록) | ❌ 리뷰 |
+| 19 | Claude의 파일 탐색을 관찰한다. 한 파일을 반복해 읽으면 그 내용을 SKILL.md로 옮기고, 한 번도 안 읽는 번들 파일은 뺀다 | ❌ 리뷰 |
+
+룰 14–19의 출처: [Anthropic Agent Skills 모범 사례](https://platform.claude.com/docs/ko/agents-and-tools/agent-skills/best-practices) (2026-12-27 확인).
+
+룰 2의 100줄은 Anthropic 기준(SKILL.md 본문 500줄 미만)보다 훨씬 엄격하다. 그래서 복잡한 스킬은
+`references/` 분리가 사실상 강제된다 — 룰 14·15·18이 그 분리를 다룬다.
 
 ## 전제
 
