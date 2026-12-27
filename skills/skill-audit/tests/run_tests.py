@@ -40,13 +40,7 @@ def run(files, *args, semantic=None):
 LONG_REF = "\n".join(f"줄 {i}" for i in range(120))
 TOC_REF = "# 문서\n\n## 목차\n- a\n\n" + LONG_REF
 
-DEEP_EXPR = [
-    # 3.11+ 는 compile() 이 RecursionError. 3.9 는 이 깊이에서 그냥 컴파일되고, 더 깊으면 segfault 라 넣지 않는다.
-    ("너무 깊은 파이썬 식은 R6 (traceback 없음)", {"SKILL.md": GOOD_FM + "scripts/x.py\n",
-                                         "scripts/x.py": "x=" + "1+" * 50000 + "1\n"}, [], None, 1, "F", {"R6"}),
-] if sys.version_info >= (3, 11) else []
-
-CASES = DEEP_EXPR + [
+CASES = [
     # (설명, files, 추가 인자, semantic, 기대 exit, 기대 등급, 있어야 할 ID)
     ("깨끗한 스킬", {"SKILL.md": GOOD_FM + "본문\n"}, [], None, 0, "S", set()),
     ("frontmatter 없음 → 입력 오류", {"SKILL.md": "본문\n"}, [], None, 2, None, set()),
@@ -249,6 +243,13 @@ def test_unreadable_files():
     return all(results)
 
 
+def test_deep_expression():
+    """너무 깊은 파이썬 식: compile() 의 RecursionError 한계는 플랫폼 C 스택마다 달라서,
+    traceback 없이 S(컴파일됨) 또는 R6(RecursionError) 중 하나면 통과. 3.9 는 더 깊으면 segfault 라 깊이를 키우지 않는다."""
+    code, grade, ids = run({"SKILL.md": GOOD_FM + "scripts/x.py\n", "scripts/x.py": "x=" + "1+" * 50000 + "1\n"})
+    return (code, grade, ids) in ((0, "S", set()), (1, "F", {"R6"}))
+
+
 def test_unreadable_skill_among_many():
     """여러 스킬 중 한 폴더를 읽을 수 없어도 나머지는 등급, 그 스킬은 error, exit 2."""
     if hasattr(os, "geteuid") and os.geteuid() == 0:
@@ -314,6 +315,7 @@ def main():
                       ("스킬 하나가 망가져도 계속", test_one_bad_skill_does_not_abort),
                       ("읽을 수 없는 파일·폴더는 exit 2", test_unreadable_files),
                       ("깊은 JSON 은 traceback 없음", test_deep_json),
+                      ("깊은 파이썬 식은 traceback 없음", test_deep_expression),
                       ("읽을 수 없는 스킬 폴더 하나가 있어도 계속", test_unreadable_skill_among_many),
                       ("R7 은 파일 수에 선형", test_r7_linear),
                       ("자기 언급만 있으면 R7", test_self_mention_only)):
