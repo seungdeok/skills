@@ -21,7 +21,7 @@ done
 # 스킬만 설치한다. MCP 서버까지 원하면 플러그인(cloudflare@cloudflare)으로 설치한다.
 npx -y skills add cloudflare/skills -g -y
 
-# 플러그인. marketplace add 는 이미 추가된 경우 실패하므로 무시하고, 실제 실패는 install 에서 드러난다.
+# 플러그인. marketplace add 가 실패해도(이미 추가됨 등) 넘어가고, 실제 문제는 install 에서 드러난다.
 PLUGINS=(
   "cursor/plugins pstack@cursor-plugins"
   "coreyhaines31/marketingskills marketing-skills@marketingskills"
