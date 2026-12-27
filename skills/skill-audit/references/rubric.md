@@ -13,7 +13,7 @@ frontmatter가 없거나 닫히지 않으면 `check.py`는 그 스킬을 채점�
 |---|---|
 | 0 | `--fail-on` 이상 지적 없음 |
 | 1 | `--fail-on`(기본 blocker) 이상 지적 있음 |
-| 2 | 입력 오류: 경로, 읽기, frontmatter, `--semantic` 형식. 등급이 아니다 |
+| 2 | 입력 오류: 경로, 읽을 수 없는 파일·폴더(SKILL.md · references · scripts), frontmatter, `--semantic` 형식. 등급이 아니다. 여러 스킬 중 일부만 오류면 나머지는 등급이 나온다 |
 
 ## 심각도
 
@@ -28,12 +28,13 @@ frontmatter가 없거나 닫히지 않으면 `check.py`는 그 스킬을 채점�
 | ID | 항목 | 심각도 |
 |---|---|---|
 | R1 | 템플릿 placeholder가 SKILL.md에 남아 있음 (`name: skill-name`, 템플릿 description, 템플릿 줄이 **줄 전체로** 그대로 남은 경우만), 또는 `evals/cases.json`의 사례 중 하나라도 템플릿 값(`query`, `skills: ["skill-name"]`, `관찰 가능한 기대 동작 N`)이 그대로 남아 있음 | BLOCKER |
-| R2 | `references/` 문서가 스킬 안의 다른 `.md`로 링크함 (SKILL.md에서 한 단계 깊이만). 자기 앵커, SKILL.md 역링크, 코드 블록, 없는 파일은 제외 | MAJOR |
+| R2 | `references/` 문서가 스킬 안의 다른 `.md`로 링크함 (SKILL.md에서 한 단계 깊이만). 자기 앵커, SKILL.md 역링크, 코드 블록(들여쓴 펜스·인라인 코드 포함), HTML 주석, `[^1]:` 각주, 없는 파일은 제외 | MAJOR |
 | R3 | 100줄 넘는 `references/` 문서 맨 위(40줄 안)에 목차가 없음 | MAJOR |
 | R4 | `name`에 예약어 `anthropic` · `claude` (대소문자 무시) | BLOCKER |
 | R5 | `name` / `description`에 XML 태그. `<topic>` 같은 꺾쇠 placeholder도 태그로 본다 | BLOCKER |
 | R6 | `scripts/` · `references/`의 `.py` 문법 오류, `.sh` 문법 오류 (shebang이 bash/sh이거나 없을 때만 `bash -n`) | BLOCKER |
 | R7 | `scripts/` · `references/`의 파일을 SKILL.md·다른 번들 파일 어디서도 언급하지 않음 (안 읽히는 번들 후보). 숨김·벤더 폴더, `__init__.py` 제외. 실제로 읽히는지는 관찰로 확인한다 (CLAUDE.md 룰 19) | MINOR |
+| R9 | SKILL.md가 UTF-8이 아님. 깨진 글자를 치환해 검사했으니 결과를 그대로 믿지 않는다 | MINOR |
 | R8 | 고정 동작·계산을 지시문으로 모델에게 시킴. 스크립트로 옮긴다 | MAJOR (모델 판정) |
 
 ## 트리거 (T) — 모델이 판정

@@ -15,8 +15,10 @@ exit: 0 통과 / 1 --fail-on 이상 지적 있음 / 2 사용·입력 오류 (경
 """
 import argparse
 import json
+import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 from pathlib import Path
@@ -44,8 +46,12 @@ PLACEHOLDER_QUERIES = {
 PLACEHOLDER_BEHAVIOR = re.compile(r"^관찰 가능한 기대 동작 \d+$")
 TOC_LINE = re.compile(r"^(?:#+\s*|\*\*)?(?:\d+\.\s*)?(목차|차례|contents|table of contents|index)(?:\*\*)?:?\s*$", re.I)
 INLINE_LINK = re.compile(r"\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
-REF_LINK = re.compile(r"^\s*\[[^\]]+\]:\s*<?([^\s>]+)>?", re.M)
-FENCE = re.compile(r"^(```|~~~).*?^\1", re.M | re.S)
+REF_LINK = re.compile(r"^\s*\[(?!\^)[^\]]+\]:\s*<?([^\s>]+)>?", re.M)  # [^1]: 각주는 링크 아님
+# 링크로 보지 않을 구간: 코드 펜스(들여쓰기·4-backtick 포함), HTML 주석, 인라인 코드
+FENCE = re.compile(r"^[ \t]*(`{3,}|~{3,}).*?^[ \t]*\1", re.M | re.S)
+# 인라인 코드와 HTML 주석은 한 번에 왼쪽부터 지운다 (먼저 열린 쪽이 이긴다). 길이가 같은 backtick 끼리만, \` 는 글자.
+CODE_OR_COMMENT = re.compile(r"(?<![`\\])(`+)(?!`)[^\n]*?(?<!`)\1(?!`)|<!--.*?-->", re.S)
+QUOTED = re.compile(r"""^("(?:\\.|[^"\\])*"|'(?:''|[^'])*')(?:\s+#.*)?$""")
 REF_MAX_LINES = 100
 RESOURCE_DIRS = ("scripts", "references")
 SKIP_PARTS = {"node_modules", "venv", "__pycache__"}
@@ -56,11 +62,19 @@ class InputError(Exception):
 
 
 def read(p):
-    """BOM 허용, 깨진 바이트는 치환. 읽을 수 없으면 None."""
+    """BOM 허용, 깨진 바이트는 치환. 읽을 수 없으면 InputError."""
     try:
         return p.read_text(encoding="utf-8-sig", errors="replace")
-    except OSError:
-        return None
+    except OSError as e:
+        raise InputError(f"{p}: 읽을 수 없음 ({e.strerror or e})")
+
+
+def is_utf8(p):
+    try:
+        p.read_bytes().decode("utf-8")
+        return True
+    except UnicodeDecodeError:
+        return False
 
 
 def frontmatter(text):
@@ -79,7 +93,10 @@ def frontmatter(text):
             key = None
             continue
         key, val = m.group(1), m.group(2).strip()
-        if val[:1] in ("'", '"'):
+        q = QUOTED.match(val)
+        if q:  # 따옴표 값 뒤 주석은 버린다. 이스케이프된 따옴표(\" · '')는 값의 일부
+            val = q.group(1)[1:-1]
+        elif val[:1] in ("'", '"'):
             val = val.strip("\"'")
         else:
             val = re.sub(r"\s+#.*$", "", val)  # YAML 줄 끝 주석
@@ -89,11 +106,11 @@ def frontmatter(text):
 
 def template_cases(path):
     """템플릿 값이 남은 사례 번호(1부터). 파일이 없거나 JSON이 아니면 빈 목록 (형식은 여기서 보지 않는다)."""
-    if not path.is_file():
+    if not is_regular(path):
         return []
     try:
-        data = json.loads(read(path) or "")
-    except ValueError:
+        data = json.loads(read(path))
+    except (ValueError, RecursionError):
         return []
     if not isinstance(data, list):
         return []
@@ -110,27 +127,34 @@ def template_cases(path):
     return left
 
 
-def files_under(base):
-    """숨김·벤더 폴더, 깨진 링크, 폴더를 뺀 일반 파일."""
-    out = []
+def is_regular(p):
+    """일반 파일인가. 없거나 깨진 링크면 False, 권한 등으로 확인할 수 없으면 OSError.
+    Path.is_file() 은 3.14부터 권한 오류를 False 로 삼키므로 쓰지 않는다."""
     try:
-        candidates = sorted(base.rglob("*"))
-    except OSError:
-        return out
-    for p in candidates:
-        rel = p.relative_to(base).parts
-        if any(x.startswith(".") or x in SKIP_PARTS for x in rel):
-            continue
-        try:
-            if p.is_file():
-                out.append(p)
-        except OSError:
-            continue
+        return stat.S_ISREG(p.stat().st_mode)
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+
+
+def files_under(base):
+    """숨김·벤더 폴더, 깨진 링크를 뺀 일반 파일. 읽을 수 없는 폴더는 InputError."""
+    def fail(e):
+        raise InputError(f"{e.filename}: 읽을 수 없음 ({e.strerror or e})")
+    out = []
+    for root, dirs, names in os.walk(base, onerror=fail):
+        dirs[:] = sorted(d for d in dirs if not d.startswith(".") and d not in SKIP_PARTS)
+        for n in sorted(names):
+            f = Path(root) / n
+            try:
+                if not n.startswith(".") and is_regular(f):
+                    out.append(f)
+            except OSError as e:
+                fail(e)
     return out
 
 
 def links(text):
-    text = FENCE.sub("", text)
+    text = CODE_OR_COMMENT.sub("", FENCE.sub("", text))
     return INLINE_LINK.findall(text) + REF_LINK.findall(text)
 
 
@@ -165,8 +189,8 @@ def audit(skill_dir):
 
     md = skill_dir / "SKILL.md"
     text = read(md)
-    if text is None:
-        raise InputError(f"{md}: 읽을 수 없음")
+    if not is_utf8(md):
+        add("R9", "MINOR", "UTF-8이 아님. 깨진 글자를 치환해 검사했다")
     fm = frontmatter(text)
     if fm is None:
         raise InputError(f"{md}: frontmatter 없음 또는 닫히지 않음 — skills-lint로 형식부터 고친다")
@@ -189,13 +213,9 @@ def audit(skill_dir):
 
     ref_dir = skill_dir / "references"
     refs = [p for p in files_under(ref_dir) if p.suffix.lower() == ".md"] if ref_dir.is_dir() else []
-    ref_texts = {}
     for ref in refs:
         rel = ref.relative_to(skill_dir).as_posix()
         body = read(ref)
-        if body is None:
-            continue
-        ref_texts[ref] = body
         for target in links(body):
             if "://" in target or target.startswith(("#", "mailto:")) or not target.lower().endswith(".md"):
                 continue
@@ -210,26 +230,33 @@ def audit(skill_dir):
                 add("R3", "MAJOR", f"{len(lines)}줄인데 맨 위(40줄 안)에 목차 없음", rel)
 
     resources = [f for d in RESOURCE_DIRS if (skill_dir / d).is_dir() for f in files_under(skill_dir / d)]
+    texts = {}  # 파일마다 한 번만 읽는다 (R7 이 파일 수에 대해 이차로 읽지 않게)
     for f in resources:
         rel = f.relative_to(skill_dir).as_posix()
+        if f.suffix in (".py", ".sh", ".md"):
+            texts[f] = read(f)
         if f.suffix == ".py":
             try:
                 compile(f.read_bytes(), rel, "exec")  # bytes: coding cookie·BOM 처리
             except SyntaxError as e:
                 add("R6", "BLOCKER", f"파이썬 문법 오류: {e.msg} (줄 {e.lineno})", rel)
-            except (ValueError, OSError) as e:
-                add("R6", "BLOCKER", f"파이썬 파일을 컴파일할 수 없음: {e}", rel)
+            except (ValueError, RecursionError) as e:
+                add("R6", "BLOCKER", f"파이썬 파일을 컴파일할 수 없음: {type(e).__name__} {e}"[:200], rel)
         elif f.suffix == ".sh":
-            err = shell_check(f, (read(f) or "").split("\n", 1)[0])
+            err = shell_check(f, texts[f].split("\n", 1)[0])
             if err:
                 add("R6", "BLOCKER", f"셸 문법 오류: {err}", rel)
 
-    # R7: SKILL.md · references · 다른 스크립트 어디에도 언급되지 않는 번들 파일
+    # R7: SKILL.md · references · 다른 스크립트 어디에도 언급되지 않는 번들 파일.
+    # 전체를 한 번 묶어 찾고, 자기 자신에서만 언급될 수 있을 때만 자기를 뺀 묶음으로 다시 본다.
+    corpus = "\n".join([text, *texts.values()])
     for f in resources:
         if f.name == "__init__.py":
             continue
-        others = [ref_texts.get(o) or (read(o) if o.suffix in (".py", ".sh", ".md") else "") or "" for o in resources if o != f]
-        if not mentioned(f, skill_dir, "\n".join([text, *others])):
+        own = texts.get(f, "")
+        if mentioned(f, skill_dir, corpus) and not mentioned(f, skill_dir, own):
+            continue
+        if not mentioned(f, skill_dir, "\n".join([text, *(t for o, t in texts.items() if o != f)])):
             add("R7", "MINOR", "어디서도 언급하지 않는 번들 파일 (안 읽히면 뺀다)", f.relative_to(skill_dir).as_posix())
     return name or skill_dir.name, findings
 
@@ -241,6 +268,14 @@ def grade(findings):
     return "S" if major == 0 else "A" if major <= 2 else "B" if major <= 4 else "C"
 
 
+def has_skill(d):
+    """SKILL.md 가 있는 폴더인가. 읽을 수 없는 폴더는 스킬로 넘겨 audit 이 그 스킬의 error 로 남기게 한다."""
+    try:
+        return is_regular(d / "SKILL.md")
+    except OSError:
+        return True
+
+
 def collect(paths):
     dirs = []
     for p in map(Path, paths):
@@ -248,11 +283,11 @@ def collect(paths):
             dirs.append(p.parent)
         elif not p.is_dir():
             raise InputError(f"{p}: 스킬 폴더가 아님")
-        elif (p / "SKILL.md").is_file():
+        elif has_skill(p):
             dirs.append(p)
         else:
             # 여러 스킬이 든 폴더. _로 시작하는 폴더(_template 등)는 뺀다.
-            found = sorted(d for d in p.iterdir() if (d / "SKILL.md").is_file() and not d.name.startswith("_"))
+            found = sorted(d for d in p.iterdir() if d.is_dir() and not d.name.startswith("_") and has_skill(d))
             if not found:
                 raise InputError(f"{p}: 스킬(SKILL.md)이 없음")
             dirs += found
@@ -262,6 +297,8 @@ def collect(paths):
 def load_semantic(path):
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8-sig"))
+    except RecursionError:
+        raise InputError("--semantic: JSON이 너무 깊게 중첩됨")
     except (OSError, ValueError) as e:
         raise InputError(f"--semantic: 읽을 수 없음 ({e})")
     if not isinstance(data, list):
@@ -285,12 +322,17 @@ def main(argv=None):
     try:
         semantic = load_semantic(args.semantic) if args.semantic else []
         results = []
-        for d in collect(args.paths):
+        try:
+            dirs = collect(args.paths)
+        except OSError as e:
+            raise InputError(f"{e.filename}: 읽을 수 없음 ({e.strerror or e})")
+        for d in dirs:
             try:
                 name, findings = audit(d)
                 results.append({"skill": name, "path": str(d), "findings": findings})
-            except InputError as e:  # 한 스킬이 망가져도 나머지는 검사한다
-                results.append({"skill": d.name, "path": str(d), "findings": [], "error": str(e)})
+            except (InputError, OSError) as e:  # 한 스킬이 망가져도 나머지는 검사한다
+                msg = str(e) if isinstance(e, InputError) else f"{e.filename}: 읽을 수 없음 ({e.strerror or e})"
+                results.append({"skill": d.name, "path": str(d), "findings": [], "error": msg})
         known = {r["skill"] for r in results}
         unknown = sorted({s["skill"] for s in semantic} - known)
         if unknown:
