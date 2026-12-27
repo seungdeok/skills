@@ -38,10 +38,15 @@
 ## 새 스킬 추가 순서
 
 1. `cp -r skills/_template skills/<name>` 후 frontmatter `name` 수정
-2. README.md · README.en.md 스킬 표에 `| [<name>](skills/<name>) | 설명 |` 행 추가
-3. `marketplace.json`의 `plugins[0].skills`에 `"./skills/<name>"` 추가
-4. `skills.sh.json`의 알맞은 `groupings[].skills`에 `"<name>"` 추가
-5. `python3 scripts/check_repo.py --tests` 통과 확인
+2. **지시문보다 평가 먼저**: 스킬 없이 Claude에게 일을 시켜 빠진 것을 찾고, `evals/cases.json`에 사례를 3개 이상 쓴다
+   (부정 사례 1개 포함). 그 사례를 통과할 최소한의 지시문만 SKILL.md에 쓰고 반복한다
+3. README.md · README.en.md 스킬 표에 `| [<name>](skills/<name>) | 설명 |` 행 추가
+4. `marketplace.json`의 `plugins[0].skills`에 `"./skills/<name>"` 추가
+5. `skills.sh.json`의 알맞은 `groupings[].skills`에 `"<name>"` 추가
+6. `python3 scripts/check_repo.py --tests` 통과 확인
+
+평가 사례 형식과 절차의 출처: [Anthropic Agent Skills 모범 사례](https://platform.claude.com/docs/ko/agents-and-tools/agent-skills/best-practices) (2026-12-27 확인).
+사례는 실행 평가 프레임워크가 아니라 틀이다. 버그 회귀는 `tests/run_tests.py`(룰 11)가 맡는다.
 
 ## 지원 종료
 

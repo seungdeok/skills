@@ -1,0 +1,30 @@
+[
+  {
+    "skills": ["skill-audit"],
+    "query": "skills/my-skill 이 스킬 잘 만들었는지 품질 점검해줘",
+    "files": ["skills/my-skill/SKILL.md"],
+    "expected_behavior": [
+      "scripts/check.py 를 --json 으로 먼저 실행한다",
+      "BLOCKER 가 있으면 의미 판정 없이 BLOCKER 목록과 고칠 곳만 보고한다",
+      "BLOCKER 가 없으면 의미 지적을 JSON 으로 쓰고 --semantic 으로 다시 실행한 grade 를 최종 등급으로 보고한다"
+    ]
+  },
+  {
+    "skills": ["skill-audit"],
+    "query": "audit this skill and tell me its grade",
+    "files": ["skills/my-skill/SKILL.md"],
+    "expected_behavior": [
+      "보고한 등급이 check.py 출력의 grade 와 같다",
+      "의미 지적마다 description 이나 본문의 근거 문장을 인용한다",
+      "스킬 파일을 고치지 않는다"
+    ]
+  },
+  {
+    "skills": ["skill-audit"],
+    "query": "SKILL.md frontmatter 형식만 lint 해줘",
+    "files": ["skills/my-skill/SKILL.md"],
+    "expected_behavior": [
+      "형식 검사만 원하므로 skill-audit 대신 skills-lint 를 쓴다 (설치돼 있지 않으면 그렇다고 알린다)"
+    ]
+  }
+]

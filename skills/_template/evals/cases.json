@@ -1,0 +1,28 @@
+[
+  {
+    "skills": ["skill-name"],
+    "query": "사용자가 실제로 칠 법한 문장",
+    "files": ["test-files/example.txt"],
+    "expected_behavior": [
+      "관찰 가능한 기대 동작 1",
+      "관찰 가능한 기대 동작 2",
+      "관찰 가능한 기대 동작 3"
+    ]
+  },
+  {
+    "skills": ["skill-name"],
+    "query": "다른 표현으로 같은 일을 시키는 문장",
+    "files": [],
+    "expected_behavior": [
+      "관찰 가능한 기대 동작 1"
+    ]
+  },
+  {
+    "skills": ["skill-name"],
+    "query": "이 스킬을 쓰면 안 되는 비슷한 요청 (부정 사례)",
+    "files": [],
+    "expected_behavior": [
+      "이 스킬을 부르지 않는다"
+    ]
+  }
+]
