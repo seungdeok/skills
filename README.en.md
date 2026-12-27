@@ -51,7 +51,8 @@ Domain and general-purpose skills used often, not tied to this repo.
 
 ### Install in one go
 
-Everything installable with the skills CLI is installed globally by [`scripts/setup-external.sh`](scripts/setup-external.sh).
+[`scripts/setup-external.sh`](scripts/setup-external.sh) installs the skills above and the plugins (`pstack`, `marketing-skills`) at user scope.
+Requires `npx` and the `claude` CLI.
 
 ```bash
 ./scripts/setup-external.sh
@@ -59,11 +60,9 @@ Everything installable with the skills CLI is installed globally by [`scripts/se
 
 `npx skills add` always fetches the latest. What is reproduced is **the same skill list, not the same versions.**
 
-### Plugin setup
+### Installing plugins by hand
 
-Plugins cannot be installed by script. Claude Code does not allow `enabledPlugins` · `extraKnownMarketplaces`
-in a committed `.claude/settings.json`, so each person installs them.
-The settings land in `~/.claude/settings.json` (global) or `.claude/settings.local.json` (gitignored).
+This repo does not commit plugin settings to `.claude/settings.json`. To install by hand instead of the script:
 
 ```
 /plugin marketplace add cursor/plugins

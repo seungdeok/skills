@@ -51,7 +51,8 @@ npx skills add seungdeok/skills
 
 ### 한 번에 설치
 
-skills CLI로 설치할 수 있는 것은 [`scripts/setup-external.sh`](scripts/setup-external.sh)로 한 번에 전역 설치한다.
+[`scripts/setup-external.sh`](scripts/setup-external.sh)가 위 스킬과 플러그인(`pstack`, `marketing-skills`)을 전역(user scope)으로 설치한다.
+`npx`와 `claude` CLI가 필요하다.
 
 ```bash
 ./scripts/setup-external.sh
@@ -59,11 +60,9 @@ skills CLI로 설치할 수 있는 것은 [`scripts/setup-external.sh`](scripts/
 
 `npx skills add`는 항상 최신을 가져온다. 재현되는 것은 **같은 스킬 목록까지이고, 같은 버전은 아니다.**
 
-### 플러그인 설정
+### 플러그인을 직접 설치할 때
 
-플러그인은 스크립트로 설치할 수 없다. Claude Code는 커밋되는 `.claude/settings.json`에서
-`enabledPlugins` · `extraKnownMarketplaces`를 허용하지 않으므로 각자 설치한다.
-설정은 `~/.claude/settings.json`(전역)이나 `.claude/settings.local.json`(gitignore)에 남는다.
+이 레포는 플러그인 설정을 `.claude/settings.json`에 커밋하지 않는다. 스크립트 대신 손으로 설치하려면:
 
 ```
 /plugin marketplace add cursor/plugins
@@ -72,7 +71,7 @@ skills CLI로 설치할 수 있는 것은 [`scripts/setup-external.sh`](scripts/
 /plugin marketplace add coreyhaines31/marketingskills
 /plugin install marketing-skills@marketingskills
 
-# cloudflare MCP 서버까지 원할 때 (스킬만이면 위 스크립트로 충분)
+# cloudflare MCP 서버까지 원할 때 (스킬만이면 스크립트로 충분)
 /plugin marketplace add cloudflare/skills
 /plugin install cloudflare@cloudflare
 ```

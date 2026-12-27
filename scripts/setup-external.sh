@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# README "함께 쓰는 스킬" · "자주 쓰는 스킬" 중 skills CLI로 설치하는 것만 전역 설치한다.
-# 플러그인(pstack, marketing-skills 등)은 여기서 설치할 수 없다 — README "플러그인 설정" 참고.
+# README "함께 쓰는 스킬" · "자주 쓰는 스킬"을 전역(user scope)으로 설치한다.
 # 목록을 바꾸면 README.md · README.en.md도 같이 바꾼다 (check_repo.py가 검사).
 set -euo pipefail
 
@@ -21,3 +20,14 @@ done
 
 # 스킬만 설치한다. MCP 서버까지 원하면 플러그인(cloudflare@cloudflare)으로 설치한다.
 npx -y skills add cloudflare/skills -g -y
+
+# 플러그인. marketplace add 는 이미 추가된 경우 실패하므로 무시하고, 실제 실패는 install 에서 드러난다.
+PLUGINS=(
+  "cursor/plugins pstack@cursor-plugins"
+  "coreyhaines31/marketingskills marketing-skills@marketingskills"
+)
+for p in "${PLUGINS[@]}"; do
+  read -r source id <<<"$p"
+  claude plugin marketplace add "$source" --scope user || true
+  claude plugin install "$id" --scope user
+done
