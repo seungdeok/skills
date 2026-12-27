@@ -1,7 +1,7 @@
 # 기여 룰
 
 1. 작성 룰은 [CLAUDE.md](CLAUDE.md)를 따른다.
-2. PR 전에 `python3 scripts/check_repo.py --tests`를 통과시킨다. CI도 같은 명령을 돌린다.
+2. PR 전에 `python3 scripts/check_repo.py --tests`와 `python3 scripts/test_check_repo.py`를 통과시킨다. CI도 같은 명령을 돌린다.
 3. 한 PR에 한 스킬. 스킬 추가·제거 PR은 README / marketplace.json / skills.sh.json을 함께 바꾼다.
 4. 사용자에게 보이는 변경은 `CHANGELOG.md`의 `[Unreleased]`에 적는다.
 5. 이미 공개된 스킬 폴더명은 바꾸지 않는다. 설치 경로가 깨진다.

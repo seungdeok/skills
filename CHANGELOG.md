@@ -10,3 +10,4 @@
 - `scripts/check_repo.py` 정합성 검사와 CI (README.en.md 스킬 표도 검사)
 - README.en.md, LICENSE(MIT), CHANGELOG.md
 - README "함께 쓰는 스킬" · "자주 쓰는 스킬" 섹션, `scripts/setup-external.sh` 외부 스킬·플러그인 설치 스크립트
+- CLAUDE.md 룰 14–19 (references 깊이·목차, name 예약어, XML 태그 금지 등), check_repo.py가 룰 16·17 검사, `scripts/test_check_repo.py` 회귀 테스트
