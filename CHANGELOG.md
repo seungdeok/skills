@@ -9,3 +9,4 @@
 - Claude Code 플러그인(`seungdeok@skills`)과 skills.sh 설치 설정
 - `scripts/check_repo.py` 정합성 검사와 CI (README.en.md 스킬 표도 검사)
 - README.en.md, LICENSE(MIT), CHANGELOG.md
+- README "함께 쓰는 스킬" · "자주 쓰는 스킬" 섹션, `scripts/setup-external.sh` 외부 스킬 설치 스크립트

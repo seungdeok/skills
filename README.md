@@ -22,9 +22,60 @@ npx skills add seungdeok/skills
 
 ## 함께 쓰는 스킬
 
-이 레포에 복사하지 않고 링크만 건다.
+이 레포의 스킬과 맞물리는 외부 스킬. 복사하지 않고 링크만 건다. 기준은 **같이 쓸 때 의미가 있을 것**, **자리가 겹치지 않을 것**.
+
+[jha0313/skills_repo](https://github.com/jha0313/skills_repo) (MIT):
+
+| 스킬 | 자리 |
+|---|---|
+| `skills-lint` | 결정적 형식 검사. `--root` · `--json` · `--fail-on`으로 CI에 바로 붙는다 |
+| `codex-review` | 로컬 게이트. 다른 제공사 모델의 리뷰가 필요할 때 위임하는 대상 |
+| `pr-review-lite` | 원격 게이트. GitHub Actions에서 PR마다 돈다 |
+| `into` | 자료를 읽는 순서(뼈대)로 정리 |
+| `improve-token-efficiency` | 세션 로그에서 프로젝트별 토큰·비용 집계 |
+| `ai-readiness-cartography` | 레포가 얼마나 에이전트 친화적인지 점수화 |
+| `chief-of-staff-lite` · `chief-recap` | 메인 → 리드 → 작업자 세션 배정과 보고. 둘이 같은 트래커를 읽으므로 같이 쓴다 |
+| `workflow-orchestrator` | 조율만 하고 전부 위임한다. 사람 게이트형 파이프라인과 충돌하므로 **설치 스크립트에서 뺐다** |
 
 - [anthropics/skills](https://github.com/anthropics/skills) — Anthropic 공식 스킬 모음
+
+## 자주 쓰는 스킬
+
+이 레포와 맞물리지는 않지만 자주 쓰는 도메인·범용 스킬.
+
+| 스킬 | 출처 | 용도 |
+|---|---|---|
+| `pstack` | [cursor/plugins](https://github.com/cursor/plugins) | 엄격한 에이전트 워크플로·원칙·리뷰 (플러그인) |
+| `cloudflare` | [cloudflare/skills](https://github.com/cloudflare/skills) | Workers · Agents SDK · MCP 서버 구축 (Apache-2.0) |
+| `marketing-skills` | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) | SEO · 카피라이팅 · CRO · 가격 · 런칭 등 (플러그인) |
+
+### 한 번에 설치
+
+skills CLI로 설치할 수 있는 것은 [`scripts/setup-external.sh`](scripts/setup-external.sh)로 한 번에 전역 설치한다.
+
+```bash
+./scripts/setup-external.sh
+```
+
+`npx skills add`는 항상 최신을 가져온다. 재현되는 것은 **같은 스킬 목록까지이고, 같은 버전은 아니다.**
+
+### 플러그인 설정
+
+플러그인은 스크립트로 설치할 수 없다. Claude Code는 커밋되는 `.claude/settings.json`에서
+`enabledPlugins` · `extraKnownMarketplaces`를 허용하지 않으므로 각자 설치한다.
+설정은 `~/.claude/settings.json`(전역)이나 `.claude/settings.local.json`(gitignore)에 남는다.
+
+```
+/plugin marketplace add cursor/plugins
+/plugin install pstack@cursor-plugins
+
+/plugin marketplace add coreyhaines31/marketingskills
+/plugin install marketing-skills@marketingskills
+
+# cloudflare MCP 서버까지 원할 때 (스킬만이면 위 스크립트로 충분)
+/plugin marketplace add cloudflare/skills
+/plugin install cloudflare@cloudflare
+```
 
 ## 구조
 
