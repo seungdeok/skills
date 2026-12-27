@@ -1,6 +1,8 @@
 {
   "name": "skills",
-  "owner": { "name": "seungdeok" },
+  "owner": {
+    "name": "seungdeok"
+  },
   "description": "seungdeok의 에이전트 스킬 모음",
   "plugins": [
     {
@@ -9,7 +11,9 @@
       "source": "./",
       "strict": false,
       "license": "MIT",
-      "skills": []
+      "skills": [
+        "./skills/skill-audit"
+      ]
     }
   ]
 }

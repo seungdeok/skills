@@ -1,5 +1,13 @@
 {
   "$schema": "https://skills.sh/schemas/skills.sh.schema.json",
-  "groupings": [],
+  "groupings": [
+    {
+      "title": "점검한다",
+      "description": "스킬이 잘 불리고 맥락을 낭비하지 않는지 본다",
+      "skills": [
+        "skill-audit"
+      ]
+    }
+  ],
   "notGrouped": "bottom"
 }

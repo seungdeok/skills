@@ -17,7 +17,9 @@ def run(skills):
         shutil.copytree(ROOT / "scripts", t / "scripts")
         rows = "".join(f"| [{n}](skills/{n}) | x |\n" for n in skills)
         for readme in ("README.md", "README.en.md"):
-            (t / readme).write_text((ROOT / readme).read_text(encoding="utf-8") + rows, encoding="utf-8")
+            # 실제 README의 스킬 행은 빼고 테스트용 행만 넣는다
+            base = "".join(l for l in (ROOT / readme).read_text(encoding="utf-8").splitlines(True) if "](skills/" not in l)
+            (t / readme).write_text(base + rows, encoding="utf-8")
         (t / ".claude-plugin").mkdir()
         (t / ".claude-plugin" / "marketplace.json").write_text(json.dumps(
             {"plugins": [{"skills": [f"./skills/{n}" for n in skills]}]}))

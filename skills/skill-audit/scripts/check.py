@@ -1,0 +1,295 @@
+#!/usr/bin/env python3
+"""skill-audit 결정적 검사 + 등급 계산. 표준 라이브러리만.
+
+사용:
+  check.py <스킬 폴더 | SKILL.md | 스킬들이 든 폴더>... [--json] [--semantic FILE] [--fail-on blocker|major]
+
+  --semantic FILE  모델이 판정한 의미 지적 JSON 목록을 합쳐 등급을 다시 낸다.
+                   [{"skill": "<name>", "id": "T1", "severity": "MAJOR", "message": "..."}]
+  --fail-on        이 심각도 이상 지적이 있으면 exit 1 (기본 blocker)
+
+exit: 0 통과 / 1 --fail-on 이상 지적 있음 / 2 사용·입력 오류 (경로, 읽기, frontmatter, --semantic)
+      스킬 하나의 입력 오류는 그 스킬의 error 로 남기고 나머지를 계속 검사한 뒤 exit 2.
+등급: BLOCKER 하나면 F, 아니면 MAJOR 개수로 S(0) / A(1-2) / B(3-4) / C(5+). MINOR는 등급에 넣지 않는다.
+항목 정의는 ../references/rubric.md.
+"""
+import argparse
+import json
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+SEVERITY = {"MINOR": 0, "MAJOR": 1, "BLOCKER": 2}
+RESERVED = ("anthropic", "claude")
+XML_TAG = re.compile(r"</?[^\W\d][^<>]*>")
+# _template/SKILL.md 를 복사하고 안 바꾼 줄. 줄 전체가 같을 때만 잡는다 (본문 속 같은 단어는 무시).
+PLACEHOLDER_LINES = {
+    "# skill-name",
+    "- 이 스킬이 필요한 상황",
+    "- 쓰지 말아야 할 상황 (다른 스킬/도구가 더 맞는 경우)",
+    "1. 첫 단계 — 완료 조건: 무엇이 확인되면 다음으로 넘어가는가",
+    "2. 두 번째 단계 — 완료 조건: ...",
+    "- 결과가 맞았는지 확인하는 구체적인 방법 (스크립트 실행, 출력 비교 등)",
+}
+PLACEHOLDER_NAME = "skill-name"
+PLACEHOLDER_DESC = "무엇을 하는 스킬인지"
+TOC_LINE = re.compile(r"^(?:#+\s*|\*\*)?(?:\d+\.\s*)?(목차|차례|contents|table of contents|index)(?:\*\*)?:?\s*$", re.I)
+INLINE_LINK = re.compile(r"\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
+REF_LINK = re.compile(r"^\s*\[[^\]]+\]:\s*<?([^\s>]+)>?", re.M)
+FENCE = re.compile(r"^(```|~~~).*?^\1", re.M | re.S)
+REF_MAX_LINES = 100
+RESOURCE_DIRS = ("scripts", "references")
+SKIP_PARTS = {"node_modules", "venv", "__pycache__"}
+
+
+class InputError(Exception):
+    pass
+
+
+def read(p):
+    """BOM 허용, 깨진 바이트는 치환. 읽을 수 없으면 None."""
+    try:
+        return p.read_text(encoding="utf-8-sig", errors="replace")
+    except OSError:
+        return None
+
+
+def frontmatter(text):
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        return None
+    fm, key = {}, None
+    for line in lines[1:]:
+        if line.strip() == "---":
+            return {k: v.strip() for k, v in fm.items()}
+        if key and (line.startswith(" ") or not line.strip()):
+            fm[key] += " " + line.strip()
+            continue
+        m = re.match(r"^([\w-]+):\s*(.*)$", line)
+        if not m:
+            key = None
+            continue
+        key, val = m.group(1), m.group(2).strip()
+        if val[:1] in ("'", '"'):
+            val = val.strip("\"'")
+        else:
+            val = re.sub(r"\s+#.*$", "", val)  # YAML 줄 끝 주석
+        fm[key] = "" if val in ("|", ">", "|-", ">-") else val
+    return None
+
+
+def files_under(base):
+    """숨김·벤더 폴더, 깨진 링크, 폴더를 뺀 일반 파일."""
+    out = []
+    try:
+        candidates = sorted(base.rglob("*"))
+    except OSError:
+        return out
+    for p in candidates:
+        rel = p.relative_to(base).parts
+        if any(x.startswith(".") or x in SKIP_PARTS for x in rel):
+            continue
+        try:
+            if p.is_file():
+                out.append(p)
+        except OSError:
+            continue
+    return out
+
+
+def links(text):
+    text = FENCE.sub("", text)
+    return INLINE_LINK.findall(text) + REF_LINK.findall(text)
+
+
+def mentioned(f, skill_dir, corpus):
+    rel = f.relative_to(skill_dir).as_posix()
+    if rel in corpus:
+        return True
+    # 폴더 자체를 언급한 경우 (`scripts/lib/` 처럼 뒤에 파일명이 붙지 않은 것만)
+    if f.parent != skill_dir:
+        d = re.escape(f.parent.relative_to(skill_dir).as_posix() + "/")
+        if re.search(rf"(?<![\w/-]){d}(?![\w.-])", corpus):
+            return True
+    names = {f.name} | ({f.stem} if f.suffix == ".py" else set())
+    return any(re.search(rf"(?<![\w-]){re.escape(n)}(?![\w-])", corpus) for n in names)
+
+
+def shell_check(f, head):
+    """shebang 이 bash/sh 이거나 없을 때만 bash -n. 다른 셸은 건너뛴다."""
+    if head.startswith("#!") and not re.search(r"\b(ba)?sh\b", head):
+        return None
+    if not shutil.which("bash"):
+        return None
+    r = subprocess.run(["bash", "-n", str(f)], capture_output=True, text=True)
+    return r.stderr.strip()[:120] if r.returncode else None
+
+
+def audit(skill_dir):
+    findings = []
+
+    def add(fid, sev, msg, file="SKILL.md"):
+        findings.append({"id": fid, "severity": sev, "message": msg, "file": file})
+
+    md = skill_dir / "SKILL.md"
+    text = read(md)
+    if text is None:
+        raise InputError(f"{md}: 읽을 수 없음")
+    fm = frontmatter(text)
+    if fm is None:
+        raise InputError(f"{md}: frontmatter 없음 또는 닫히지 않음 — skills-lint로 형식부터 고친다")
+    name, desc = fm.get("name", ""), fm.get("description", "")
+
+    hits = sorted(l.strip() for l in text.splitlines() if l.strip() in PLACEHOLDER_LINES)
+    if name == PLACEHOLDER_NAME:
+        hits.insert(0, f"name: {PLACEHOLDER_NAME}")
+    if desc.startswith(PLACEHOLDER_DESC):
+        hits.insert(0, "description 템플릿 문장")
+    if hits:
+        add("R1", "BLOCKER", f"템플릿 placeholder 잔존: {hits}")
+    if any(w in name.lower() for w in RESERVED):
+        add("R4", "BLOCKER", f"name에 예약어 {RESERVED}")
+    if XML_TAG.search(name) or XML_TAG.search(desc):
+        add("R5", "BLOCKER", "name/description에 XML 태그")
+
+    ref_dir = skill_dir / "references"
+    refs = [p for p in files_under(ref_dir) if p.suffix.lower() == ".md"] if ref_dir.is_dir() else []
+    ref_texts = {}
+    for ref in refs:
+        rel = ref.relative_to(skill_dir).as_posix()
+        body = read(ref)
+        if body is None:
+            continue
+        ref_texts[ref] = body
+        for target in links(body):
+            if "://" in target or target.startswith(("#", "mailto:")) or not target.lower().endswith(".md"):
+                continue
+            dest = (ref.parent / target).resolve()
+            if dest in (md.resolve(), ref.resolve()) or skill_dir.resolve() not in dest.parents or not dest.is_file():
+                continue
+            add("R2", "MAJOR", f"reference가 다른 문서({target})로 이어진다. SKILL.md에서 바로 링크한다", rel)
+        lines = body.splitlines()
+        if len(lines) > REF_MAX_LINES:
+            head = lines[:40]
+            if not any(TOC_LINE.match(l.strip()) for l in head) and sum("](#" in l for l in head) < 3:
+                add("R3", "MAJOR", f"{len(lines)}줄인데 맨 위(40줄 안)에 목차 없음", rel)
+
+    resources = [f for d in RESOURCE_DIRS if (skill_dir / d).is_dir() for f in files_under(skill_dir / d)]
+    for f in resources:
+        rel = f.relative_to(skill_dir).as_posix()
+        if f.suffix == ".py":
+            try:
+                compile(f.read_bytes(), rel, "exec")  # bytes: coding cookie·BOM 처리
+            except SyntaxError as e:
+                add("R6", "BLOCKER", f"파이썬 문법 오류: {e.msg} (줄 {e.lineno})", rel)
+            except (ValueError, OSError) as e:
+                add("R6", "BLOCKER", f"파이썬 파일을 컴파일할 수 없음: {e}", rel)
+        elif f.suffix == ".sh":
+            err = shell_check(f, (read(f) or "").split("\n", 1)[0])
+            if err:
+                add("R6", "BLOCKER", f"셸 문법 오류: {err}", rel)
+
+    # R7: SKILL.md · references · 다른 스크립트 어디에도 언급되지 않는 번들 파일
+    for f in resources:
+        if f.name == "__init__.py":
+            continue
+        others = [ref_texts.get(o) or (read(o) if o.suffix in (".py", ".sh", ".md") else "") or "" for o in resources if o != f]
+        if not mentioned(f, skill_dir, "\n".join([text, *others])):
+            add("R7", "MINOR", "어디서도 언급하지 않는 번들 파일 (안 읽히면 뺀다)", f.relative_to(skill_dir).as_posix())
+    return name or skill_dir.name, findings
+
+
+def grade(findings):
+    if any(f["severity"] == "BLOCKER" for f in findings):
+        return "F"
+    major = sum(f["severity"] == "MAJOR" for f in findings)
+    return "S" if major == 0 else "A" if major <= 2 else "B" if major <= 4 else "C"
+
+
+def collect(paths):
+    dirs = []
+    for p in map(Path, paths):
+        if p.name == "SKILL.md" and p.is_file():
+            dirs.append(p.parent)
+        elif not p.is_dir():
+            raise InputError(f"{p}: 스킬 폴더가 아님")
+        elif (p / "SKILL.md").is_file():
+            dirs.append(p)
+        else:
+            # 여러 스킬이 든 폴더. _로 시작하는 폴더(_template 등)는 뺀다.
+            found = sorted(d for d in p.iterdir() if (d / "SKILL.md").is_file() and not d.name.startswith("_"))
+            if not found:
+                raise InputError(f"{p}: 스킬(SKILL.md)이 없음")
+            dirs += found
+    return dirs
+
+
+def load_semantic(path):
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as e:
+        raise InputError(f"--semantic: 읽을 수 없음 ({e})")
+    if not isinstance(data, list):
+        raise InputError("--semantic: JSON 목록이어야 함")
+    for i, s in enumerate(data):
+        if not isinstance(s, dict) or not all(isinstance(s.get(k), str) and s.get(k) for k in ("skill", "id", "severity", "message")):
+            raise InputError(f"--semantic[{i}]: skill·id·severity·message 문자열 필수")
+        if s["severity"] not in SEVERITY:
+            raise InputError(f"--semantic[{i}]: 알 수 없는 severity {s['severity']!r}")
+    return data
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="스킬 결정적 검사와 등급")
+    ap.add_argument("paths", nargs="+")
+    ap.add_argument("--json", action="store_true")
+    ap.add_argument("--semantic")
+    ap.add_argument("--fail-on", choices=("blocker", "major"), default="blocker")
+    args = ap.parse_args(argv)
+
+    try:
+        semantic = load_semantic(args.semantic) if args.semantic else []
+        results = []
+        for d in collect(args.paths):
+            try:
+                name, findings = audit(d)
+                results.append({"skill": name, "path": str(d), "findings": findings})
+            except InputError as e:  # 한 스킬이 망가져도 나머지는 검사한다
+                results.append({"skill": d.name, "path": str(d), "findings": [], "error": str(e)})
+        known = {r["skill"] for r in results}
+        unknown = sorted({s["skill"] for s in semantic} - known)
+        if unknown:
+            raise InputError(f"--semantic: 검사 대상에 없는 스킬 {unknown} (검사 대상: {sorted(known)})")
+    except InputError as e:
+        print(f"오류: {e}", file=sys.stderr)
+        return 2
+
+    for r in results:
+        r["findings"] += [{**s, "file": "SKILL.md"} for s in semantic if s["skill"] == r["skill"]]
+        r["grade"] = None if "error" in r else grade(r["findings"])
+
+    if args.json:
+        print(json.dumps({"skills": results}, ensure_ascii=False, indent=2))
+    else:
+        for r in results:
+            if "error" in r:
+                print(f"{r['skill']}: 오류 — {r['error']}")
+                continue
+            print(f"{r['skill']}: {r['grade']}")
+            for f in r["findings"]:
+                print(f"  [{f['severity']}] {f['id']} {f['file']}: {f['message']}")
+
+    errors = [r for r in results if "error" in r]
+    for r in errors:
+        print(f"오류: {r['error']}", file=sys.stderr)
+    if errors:
+        return 2
+    threshold = SEVERITY[args.fail_on.upper()]
+    failed = any(SEVERITY[f["severity"]] >= threshold for r in results for f in r["findings"])
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -19,6 +19,7 @@ npx skills add seungdeok/skills
 
 | 스킬 | 설명 |
 |---|---|
+| [skill-audit](skills/skill-audit) | 스킬을 결정적 검사 → 의미 판정 순으로 점검하고 S/A/B/C/F 등급을 낸다 |
 
 ## 함께 쓰는 스킬
 
@@ -94,6 +95,7 @@ skills/<skill-name>/
 python3 scripts/check_repo.py          # 구조 + 목록 + 개인정보
 python3 scripts/check_repo.py --tests  # + 각 스킬 tests/run_tests.py
 python3 scripts/test_check_repo.py      # check_repo.py 자체 회귀 테스트
+python3 skills/skill-audit/scripts/check.py skills --fail-on major  # 스킬 품질 (룰 14·15 등)
 ```
 
 CI가 push와 PR마다 `--tests`로 돌린다.
