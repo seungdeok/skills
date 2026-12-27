@@ -1,5 +1,7 @@
 # skills
 
+한국어 | [English](README.en.md)
+
 에이전트 스킬 모음. Claude Code 플러그인과 `npx skills add` 양쪽으로 설치할 수 있다.
 
 ## 설치
@@ -17,6 +19,12 @@ npx skills add seungdeok/skills
 
 | 스킬 | 설명 |
 |---|---|
+
+## 함께 쓰는 스킬
+
+이 레포에 복사하지 않고 링크만 건다.
+
+- [anthropics/skills](https://github.com/anthropics/skills) — Anthropic 공식 스킬 모음
 
 ## 구조
 
@@ -41,3 +49,7 @@ CI가 push와 PR마다 `--tests`로 돌린다.
 
 > 체크 스크립트는 **구조와 목록 불일치만** 잡는다. 통과했다고 룰을 지킨 게 아니다 —
 > 표준 라이브러리 사용, 섹션 구성, 승인 정책 등은 리뷰에서 본다.
+
+## 라이선스
+
+[MIT](LICENSE)

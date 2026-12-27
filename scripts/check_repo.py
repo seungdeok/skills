@@ -81,7 +81,6 @@ def check_skills(errors):
 
 def check_lists(errors):
     dirs = {d.name for d in skill_dirs()}
-    readme = set(re.findall(r"\]\(skills/([^/)]+)/?\)", (ROOT / "README.md").read_text(encoding="utf-8")))
     market = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
     mp = {Path(s).name for p in market.get("plugins", []) for s in p.get("skills", [])}
     bad_paths = [s for p in market.get("plugins", []) for s in p.get("skills", []) if not s.startswith("./skills/")]
@@ -92,7 +91,9 @@ def check_lists(errors):
     dup = {s for s in grouped if grouped.count(s) > 1}
     if dup:
         errors.append(f"skills.sh.json: 여러 그룹에 중복: {sorted(dup)}")
-    for label, found in (("README.md", readme), ("marketplace.json", mp), ("skills.sh.json", set(grouped))):
+    readmes = [(p.name, set(re.findall(r"\]\(skills/([^/)]+)/?\)", p.read_text(encoding="utf-8"))))
+               for p in (ROOT / "README.md", ROOT / "README.en.md") if p.exists()]
+    for label, found in (*readmes, ("marketplace.json", mp), ("skills.sh.json", set(grouped))):
         if found - dirs:
             errors.append(f"{label}: 폴더 없는 스킬 {sorted(found - dirs)}")
         if dirs - found:

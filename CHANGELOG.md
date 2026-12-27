@@ -1,0 +1,11 @@
+# Changelog
+
+스킬 추가·변경·지원 종료를 기록한다. 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/).
+
+## [Unreleased]
+
+### Added
+- 레포 뼈대: `skills/_template`, 작성 룰(CLAUDE.md), PR 룰(CONTRIBUTING.md)
+- Claude Code 플러그인(`seungdeok@skills`)과 skills.sh 설치 설정
+- `scripts/check_repo.py` 정합성 검사와 CI (README.en.md 스킬 표도 검사)
+- README.en.md, LICENSE(MIT), CHANGELOG.md

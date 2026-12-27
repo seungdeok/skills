@@ -8,7 +8,7 @@
 | 1 | 폴더명 = frontmatter `name`, 소문자-하이픈 | ✅ |
 | 2 | SKILL.md 100줄 미만 | ✅ |
 | 3 | `name` / `description` 필수, description 1024자 이하 | ✅ |
-| 4 | 스킬 추가·제거 시 README + `.claude-plugin/marketplace.json` + `skills.sh.json` 동시 갱신 | ✅ |
+| 4 | 스킬 추가·제거 시 README(.en) + `.claude-plugin/marketplace.json` + `skills.sh.json` 동시 갱신 | ✅ |
 | 5 | 스크립트는 파이썬 표준 라이브러리만 | ❌ 리뷰 |
 | 6 | 개인 경로·이메일·토큰 금지 | ✅ |
 | 7 | SKILL.md 4개 섹션 (언제 쓰나 / 단계별 완료 조건 / 검증 방법 / 하지 말 것) | ❌ 리뷰 |
@@ -27,7 +27,7 @@
 ## 새 스킬 추가 순서
 
 1. `cp -r skills/_template skills/<name>` 후 frontmatter `name` 수정
-2. README 스킬 표에 `| [<name>](skills/<name>) | 설명 |` 행 추가
+2. README.md · README.en.md 스킬 표에 `| [<name>](skills/<name>) | 설명 |` 행 추가
 3. `marketplace.json`의 `plugins[0].skills`에 `"./skills/<name>"` 추가
 4. `skills.sh.json`의 알맞은 `groupings[].skills`에 `"<name>"` 추가
 5. `python3 scripts/check_repo.py --tests` 통과 확인
