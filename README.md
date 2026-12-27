@@ -93,6 +93,7 @@ skills/<skill-name>/
 ```bash
 python3 scripts/check_repo.py          # 구조 + 목록 + 개인정보
 python3 scripts/check_repo.py --tests  # + 각 스킬 tests/run_tests.py
+python3 scripts/test_check_repo.py      # check_repo.py 자체 회귀 테스트
 ```
 
 CI가 push와 PR마다 `--tests`로 돌린다.

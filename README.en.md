@@ -93,6 +93,7 @@ Start a new skill by copying `skills/_template/`. Authoring rules: [CLAUDE.md](C
 ```bash
 python3 scripts/check_repo.py          # structure + lists + personal info
 python3 scripts/check_repo.py --tests  # + each skill's tests/run_tests.py
+python3 scripts/test_check_repo.py      # regression tests for check_repo.py itself
 ```
 
 CI runs it with `--tests` on every push and PR.

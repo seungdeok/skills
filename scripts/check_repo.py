@@ -15,7 +15,7 @@ NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 MAX_LINES = 100
 MAX_DESC = 1024
 RESERVED = ("anthropic", "claude")
-XML_TAG = re.compile(r"</?[A-Za-z][^>]*>")
+XML_TAG = re.compile(r"</?[^\W\d][^<>]*>")
 
 # 패턴 소스가 자기 자신에 걸리지 않게 작성되어 있다.
 SECRET_PATTERNS = [
