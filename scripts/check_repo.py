@@ -100,6 +100,22 @@ def check_lists(errors):
             errors.append(f"{label}: 누락된 스킬 {sorted(dirs - found)}")
 
 
+def check_external(errors):
+    """setup-external.sh 의 SILBAL_SKILLS 가 두 README 에 다 있는지."""
+    sh = ROOT / "scripts" / "setup-external.sh"
+    if not sh.exists():
+        return
+    m = re.search(r"SILBAL_SKILLS=\(([^)]*)\)", sh.read_text(encoding="utf-8"))
+    names = m.group(1).split() if m else []
+    if not names:
+        errors.append("setup-external.sh: SILBAL_SKILLS 목록을 찾지 못함")
+    for readme in ("README.md", "README.en.md"):
+        text = (ROOT / readme).read_text(encoding="utf-8")
+        missing = [n for n in names if f"`{n}`" not in text]
+        if missing:
+            errors.append(f"{readme}: setup-external.sh 의 스킬이 없음 {missing}")
+
+
 def check_secrets(errors):
     for path in ROOT.rglob("*"):
         if not path.is_file() or path.suffix not in TEXT_EXT or SKIP_DIRS & set(path.relative_to(ROOT).parts):
@@ -129,6 +145,7 @@ def main():
     errors = []
     check_skills(errors)
     check_lists(errors)
+    check_external(errors)
     check_secrets(errors)
     if "--tests" in sys.argv:
         run_tests(errors)
