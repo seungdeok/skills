@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# README "함께 쓰는 스킬" · "자주 쓰는 스킬"을 전역(user scope)으로 설치한다.
+# README "외부 스킬"을 전역(user scope)으로 설치한다.
 # 목록을 바꾸면 README.md · README.en.md도 같이 바꾼다 (check_repo.py가 검사).
 set -euo pipefail
 
