@@ -212,6 +212,7 @@ def main(argv=None):
     ap.add_argument("--no-remote", action="store_true")
     args = ap.parse_args(argv)
     result = check(args)
+    sys.stdout.reconfigure(errors="backslashreplace")  # UTF-8 이 아닌 파일명도 traceback 없이
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0 if result["ok"] else 1
 

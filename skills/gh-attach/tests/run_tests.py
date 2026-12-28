@@ -73,6 +73,7 @@ CASES = [
     ("~ 는 펼치지 않음", {}, ["~/x.png#x"], {}, 1, lambda d: has(d["errors"], "~")),
     ("존재하지 않는 사용자 ~ 도 traceback 없음", {}, ["~nouser/x.png"], {}, 1, lambda d: has(d["errors"], "파일이 없거나")),
     ("너무 긴 파일명도 traceback 없음", {}, ["x" * 300 + ".png"], {}, 1, lambda d: has(d["errors"], "파일이 없거나")),
+    ("UTF-8 아닌 파일명도 traceback 없음", {}, [os.fsdecode(b"bad\xff.png")], {}, 1, lambda d: has(d["errors"], "파일이 없거나")),
     ("폴더는 거절", {"d/a.png": PNG}, ["d"], {}, 1, lambda d: has(d["errors"], "일반 파일이 아님")),
     ("같은 파일 두 번", {"a.png": PNG}, ["a.png#x", "./a.png#y"], {}, 1, lambda d: has(d["errors"], "두 번")),
     ("하드 링크도 같은 파일", {"a.png": PNG}, ["a.png#x", "h.png#y"], {"setup": lambda w: os.link(w / "a.png", w / "h.png")}, 1,
