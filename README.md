@@ -20,6 +20,7 @@ npx skills add seungdeok/skills
 | 스킬 | 설명 |
 |---|---|
 | [skill-audit](skills/skill-audit) | 스킬을 결정적 검사 → 의미 판정 순으로 점검하고 S/A/B/C/F 등급을 낸다 |
+| [gh-attach](skills/gh-attach) | gh CLI `--attach`로 이슈·PR·댓글에 이미지·동영상을 올린다. 버전·파일·권한을 먼저 점검한다 |
 
 ## 외부 스킬
 

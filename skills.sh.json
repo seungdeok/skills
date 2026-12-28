@@ -7,6 +7,13 @@
       "skills": [
         "skill-audit"
       ]
+    },
+    {
+      "title": "GitHub",
+      "description": "GitHub 이슈·PR 작업을 돕는다",
+      "skills": [
+        "gh-attach"
+      ]
     }
   ],
   "notGrouped": "bottom"

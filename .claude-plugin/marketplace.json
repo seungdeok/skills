@@ -12,7 +12,8 @@
       "strict": false,
       "license": "MIT",
       "skills": [
-        "./skills/skill-audit"
+        "./skills/skill-audit",
+        "./skills/gh-attach"
       ]
     }
   ]

@@ -20,6 +20,7 @@ npx skills add seungdeok/skills
 | Skill | Description |
 |---|---|
 | [skill-audit](skills/skill-audit) | Audits a skill with deterministic checks, then semantic review, and grades it S/A/B/C/F |
+| [gh-attach](skills/gh-attach) | Uploads images and videos to issues, PRs and comments with gh CLI `--attach`, after checking version, files and permissions |
 
 ## External skills
 
