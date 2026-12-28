@@ -23,11 +23,11 @@ npx skills add seungdeok/skills
 
 ## 외부 스킬
 
-자주 쓰는 외부 스킬. 복사하지 않고 링크만 건다. **이 레포 스킬과 맞물림** 열이 있는 것은 이 레포의 스킬이 직접 같이 쓴다.
+자주 쓰는 외부 스킬. 복사하지 않고 링크만 건다. **이 레포 스킬과 맞물림** 열이 채워진 것은 이 레포의 스킬이 직접 같이 쓴다.
 
 | 스킬 | 출처 | 용도 | 이 레포 스킬과 맞물림 |
 |---|---|---|---|
-| `skills-lint` | [jha0313/skills_repo](https://github.com/jha0313/skills_repo) (MIT) | 결정적 형식 검사. `--root` · `--json` · `--fail-on`으로 CI에 바로 붙는다 | `skill-audit` 1단계가 먼저 돌린다 |
+| `skills-lint` | [jha0313/skills_repo](https://github.com/jha0313/skills_repo) (MIT) | 결정적 형식 검사. `--root` · `--json` · `--fail-on`으로 CI에 바로 붙는다 | 설치돼 있으면 `skill-audit` 1단계가 먼저 돌린다 |
 | `codex-review` | 〃 | 다른 제공사 모델(Codex)에게 리뷰를 위임하는 로컬 게이트 | |
 | `pr-review-lite` | 〃 | GitHub Actions에서 PR마다 도는 원격 게이트 | |
 | `into` | 〃 | 자료를 읽는 순서(뼈대)로 정리 | |

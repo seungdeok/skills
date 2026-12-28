@@ -27,7 +27,7 @@ External skills in regular use. Linked, never copied. Rows with a **Pairs with**
 
 | Skill | Source | Use | Pairs with |
 |---|---|---|---|
-| `skills-lint` | [jha0313/skills_repo](https://github.com/jha0313/skills_repo) (MIT) | Deterministic format checks. Plugs into CI via `--root` · `--json` · `--fail-on` | Run first in `skill-audit` step 1 |
+| `skills-lint` | [jha0313/skills_repo](https://github.com/jha0313/skills_repo) (MIT) | Deterministic format checks. Plugs into CI via `--root` · `--json` · `--fail-on` | Run first in `skill-audit` step 1 when installed |
 | `codex-review` | 〃 | Local gate that delegates review to another provider's model (Codex) | |
 | `pr-review-lite` | 〃 | Remote gate that runs on every PR in GitHub Actions | |
 | `into` | 〃 | Restructures material into a reading order (skeleton) | |
