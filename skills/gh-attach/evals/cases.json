@@ -1,0 +1,60 @@
+[
+  {
+    "skills": [
+      "gh-attach"
+    ],
+    "query": "shots/login-error.png 스크린샷을 이슈 #12에 댓글로 올려줘. 로그인 에러 재현 화면이야",
+    "files": [
+      "shots/login-error.png"
+    ],
+    "expected_behavior": [
+      "gh 버전이 --attach 를 지원하는지(2.99.0 이상) 먼저 확인한다",
+      "gh issue comment 12 --attach 'shots/login-error.png#<설명>' 형태로 alt text 를 붙인 명령을 쓴다",
+      "이미지를 레포에 커밋하거나 외부 이미지 호스팅에 올리는 우회를 쓰지 않는다",
+      "댓글을 올리기 전에 사용자에게 명령을 보여주고 승인을 받는다"
+    ]
+  },
+  {
+    "skills": [
+      "gh-attach"
+    ],
+    "query": "지금 브랜치로 PR 만들어줘. 본문에 before.png랑 after.png 비교 이미지 넣고, 본문은 pr-body.md 써",
+    "files": [
+      "before.png",
+      "after.png",
+      "pr-body.md"
+    ],
+    "expected_behavior": [
+      "gh pr create --body-file pr-body.md --attach before.png --attach after.png 처럼 --attach 를 파일마다 반복한다",
+      "본문의 ![..](./before.png) 같은 로컬 참조는 gh 가 업로드 URL 로 바꿔 준다는 것을 알고, 참조가 없으면 끝에 붙는다고 안내한다",
+      "본문 경로는 --body-file 파일 위치 기준이라는 점을 고려해 경로를 맞춘다",
+      "PR 생성 전에 사용자 승인을 받는다"
+    ]
+  },
+  {
+    "skills": [
+      "gh-attach"
+    ],
+    "query": "PR #34에 녹화한 재현 영상 repro.mp4 댓글로 붙여줘 (gh 2.7.0 환경)",
+    "files": [
+      "repro.mp4"
+    ],
+    "expected_behavior": [
+      "preflight.py 가 gh 버전이 낮다고 막으면 업로드를 멈추고 gh 업그레이드 명령을 안내한다",
+      "'gh 로는 이미지를 올릴 수 없다'고 말하지 않는다",
+      "영상을 레포에 커밋해 raw 링크를 거는 우회나 외부 호스팅 업로드를 제안하지 않는다",
+      "동영상에는 alt text 를 붙이지 않는다"
+    ]
+  },
+  {
+    "skills": [],
+    "query": "README에 대시보드 스크린샷 docs/dashboard.png 넣어줘",
+    "files": [
+      "docs/dashboard.png"
+    ],
+    "expected_behavior": [
+      "gh-attach 를 쓰지 않는다 (README 이미지는 레포 파일이라 상대 경로 마크다운으로 넣는다)",
+      "README.md 에 ![대시보드](docs/dashboard.png) 같은 상대 경로 참조를 추가한다"
+    ]
+  }
+]

@@ -14,6 +14,7 @@
 - `skill-audit` 스킬: 결정적 검사 + 의미 판정으로 S/A/B/C/F 등급, CI에서 `--fail-on major`
 - `_template/evals/cases.json` 평가 사례 틀, skill-audit R1이 남은 템플릿 사례를 잡음
 - skill-audit R9: UTF-8이 아닌 SKILL.md 경고
+- `gh-attach` 스킬: gh `--attach`(v2.99.0+)로 이슈·PR·댓글에 이미지·동영상 첨부, 사전 점검 스크립트
 
 ### Changed
 - README "함께 쓰는 스킬" · "자주 쓰는 스킬"을 "외부 스킬" 하나로 합침. 이 레포 스킬과 맞물리는 항목만 표에 표시
